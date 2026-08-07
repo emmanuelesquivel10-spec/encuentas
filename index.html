@@ -157,27 +157,10 @@
                         </button>
                     </div>
 
-                    <button onclick="exportKPIsPDF()" title="Exportar reporte de KPIs a PDF" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm active:scale-95">
+                    <button onclick="exportKPIsPDF()" title="Exportar reporte de KPIs a PDF" class="bg-emerald-600 hover:bg-emerald-700 text-white border border-transparent px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm shadow-emerald-500/30 active:scale-95">
                         <i data-lucide="file-text" class="w-4 h-4"></i>
-                        <span class="hidden sm:inline">Exportar PDF</span>
+                        <span>Exportar PDF</span>
                     </button>
-
-                    <!-- NUEVOS BOTONES DE RESPALDO Y RESTAURACIÓN -->
-                    <div class="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
-
-                    <button onclick="exportBackupJSON()" title="Descargar respaldo completo de datos" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm active:scale-95">
-                        <i data-lucide="database-backup" class="w-4 h-4"></i>
-                        <span class="hidden xl:inline">Respaldar</span>
-                    </button>
-
-                    <button onclick="document.getElementById('import-file').click()" title="Restaurar datos desde archivo" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm active:scale-95">
-                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                        <span class="hidden xl:inline">Restaurar</span>
-                    </button>
-                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importBackupJSON(event)">
-                    
-                    <div class="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
-                    <!-- FIN NUEVOS BOTONES -->
 
                     <button onclick="openEmailKPIModal()" title="Enviar resumen de KPIs por correo" class="bg-brand-600 hover:bg-brand-700 text-white border border-transparent px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm shadow-brand-500/30 active:scale-95">
                         <i data-lucide="mail" class="w-4 h-4"></i>
@@ -509,30 +492,28 @@
         </section>
 
         <!-- VIEW 4: STANDALONE PUBLIC SURVEY VIEW (Solo la encuesta de paciente) -->
-    <section id="view-public-survey" class="hidden max-w-2xl mx-auto py-4 px-2 space-y-6 animate-slide-up">
-        <!-- Standalone Survey Card Header -->
-        <div class="bg-[#1a4369] text-white p-8 rounded-[2rem] shadow-xl text-center space-y-4 relative overflow-hidden">
-             <!-- Decorative elements removed for a cleaner solid look -->
-            
-            <!-- Language Selector Toggle -->
-            <div class="absolute top-4 right-4 flex items-center justify-center bg-black/20 backdrop-blur-md rounded-xl p-1 text-[11px] font-bold border border-white/10 z-10">
-                <button type="button" id="lang-btn-es" onclick="setSurveyLanguage('es')" class="px-3 py-1.5 rounded-lg transition-all bg-white text-[#1a4369] shadow-sm">🇲🇽 ES</button>
-                <button type="button" id="lang-btn-en" onclick="setSurveyLanguage('en')" class="px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10">🇺🇸 EN</button>
+        <section id="view-public-survey" class="hidden max-w-2xl mx-auto py-4 px-2 space-y-6 animate-slide-up">
+            <!-- Standalone Survey Card Header -->
+            <div class="bg-[#1a4369] text-white p-8 rounded-[2rem] shadow-xl text-center space-y-4 relative overflow-hidden">
+                
+                <!-- Language Selector Toggle -->
+                <div class="absolute top-4 right-4 flex items-center justify-center bg-black/20 backdrop-blur-md rounded-xl p-1 text-[11px] font-bold border border-white/10 z-10">
+                    <button type="button" id="lang-btn-es" onclick="setSurveyLanguage('es')" class="px-3 py-1.5 rounded-lg transition-all bg-white text-[#1a4369] shadow-sm">🇲🇽 ES</button>
+                    <button type="button" id="lang-btn-en" onclick="setSurveyLanguage('en')" class="px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10">🇺🇸 EN</button>
+                </div>
+
+                <!-- Logo Image -->
+                <div class="relative z-10 w-24 h-24 mx-auto mb-3 flex items-center justify-center bg-white p-3.5 rounded-[1.5rem] shadow-xl border-4 border-[#1a4369]/20">
+                    <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M25 50 h50 M50 25 v50" stroke="#1a4369" stroke-width="18" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                
+                <h2 class="relative z-10 text-2xl sm:text-3xl font-black tracking-tight mt-2" id="i18n-survey-title">Encuesta de Satisfacción del Paciente</h2>
+                <p class="relative z-10 text-blue-100 text-xs sm:text-sm max-w-md mx-auto font-medium" id="i18n-survey-subtitle">Ayúdenos a mejorar evaluando su experiencia, el servicio médico y nuestras instalaciones.</p>
             </div>
 
-            <!-- Logo Image -->
-            <div class="relative z-10 w-24 h-24 mx-auto mb-3 flex items-center justify-center bg-white p-3.5 rounded-[1.5rem] shadow-xl border-4 border-[#1a4369]/20">
-                <!-- SVG Medical Cross (Reemplazo escalable para la imagen local) -->
-                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M25 50 h50 M50 25 v50" stroke="#1a4369" stroke-width="18" stroke-linecap="round"/>
-                </svg>
-            </div>
-            
-            <h2 class="relative z-10 text-2xl sm:text-3xl font-black tracking-tight mt-2" id="i18n-survey-title">Encuesta de Satisfacción del Paciente</h2>
-            <p class="relative z-10 text-blue-100 text-xs sm:text-sm max-w-md mx-auto font-medium" id="i18n-survey-subtitle">Ayúdenos a mejorar evaluando su experiencia, el servicio médico y nuestras instalaciones.</p>
-        </div>
-
-        <!-- Form Container -->
+            <!-- Form Container -->
             <div id="standalone-form-container" class="bg-white p-6 sm:p-10 rounded-[2rem] border border-slate-200/60 shadow-xl shadow-slate-200/50">
                 <form id="public-survey-form" onsubmit="handlePublicSurveySubmit(event)" class="space-y-8">
                     
@@ -819,59 +800,54 @@
         <span id="toast-message">Notificación</span>
     </div>
 
+    <!-- FIREBASE INITIALIZATION SCRIPT WITH FALLBACK -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, getDocs, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Global Firebase variables
+        const firebaseConfig = {
+            apiKey: "AIzaSyDumusBGK-VLAapMmPecchPebSoTwrDMeQ",
+            authDomain: "encuestas-13508.firebaseapp.com",
+            projectId: "encuestas-13508",
+            storageBucket: "encuestas-13508.firebasestorage.app",
+            messagingSenderId: "765476225564",
+            appId: "1:765476225564:web:035fc26de1a00210aa95d9",
+            measurementId: "G-T6JMD3KREK"
+        };
+
         window.db = null;
         window.auth = null;
-        window.appId = typeof __app_id !== 'undefined' ? __app_id : 'medsat-analytics-default';
-        window.userId = null;
+        window.appId = 'encuestas-13508-global';
+        window.userId = 'hospital-admin-master';
         window.firebaseInitialized = false;
 
         async function initFirebase() {
             try {
-                if (typeof __firebase_config !== 'undefined') {
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    window.db = getFirestore(app);
-                    window.auth = getAuth(app);
-                    
-                    // Auth
-                    let userCredential;
-                    if (typeof __initial_auth_token !== 'undefined') {
-                        userCredential = await signInWithCustomToken(window.auth, __initial_auth_token);
-                    } else {
-                        userCredential = await signInAnonymously(window.auth);
-                    }
-                    
-                    window.userId = userCredential.user.uid;
-                    window.firebaseInitialized = true;
-                    
-                    // Setup listeners
-                    setupCloudListeners();
-                } else {
-                    console.warn("Firebase config not found. Running in local-only mode.");
-                }
+                const app = initializeApp(firebaseConfig);
+                window.db = getFirestore(app);
+                window.auth = getAuth(app);
+                
+                await signInAnonymously(window.auth);
+                window.firebaseInitialized = true;
+                
+                setupCloudListeners();
+                console.log("Firebase conectado correctamente a la nube.");
             } catch (error) {
-                console.error("Firebase initialization failed:", error);
-                showToast("No se pudo conectar a la nube. Modo local activo.", "warning");
+                console.warn("Firebase initialization warning (Falling back to local storage mode):", error.message);
+                window.firebaseInitialized = false;
+                // Update badge to local storage mode
+                const statusText = document.getElementById('status-text');
+                if (statusText) statusText.textContent = "Modo Local (Almacenamiento Local)";
             }
         }
 
-        // Initialize Firebase on load
         window.addEventListener('load', initFirebase);
         
-        // Export Firebase functions for global access
         window.saveToCloud = async function(data, type) {
-            if (!window.firebaseInitialized || !window.userId) return false;
-            
+            if (!window.firebaseInitialized || !window.db) return false;
             try {
                 if (type === 'surveys') {
-                    // Save the entire surveys array as a single document for simplicity in this app structure
-                    // In a massive app, you'd save individual documents in a subcollection
                     const docRef = doc(window.db, 'artifacts', window.appId, 'users', window.userId, 'appData', 'surveysList');
                     await setDoc(docRef, { data: data });
                 } else if (type === 'settings') {
@@ -886,24 +862,19 @@
         };
 
         function setupCloudListeners() {
-            if (!window.firebaseInitialized || !window.userId) return;
+            if (!window.firebaseInitialized || !window.db) return;
 
-            // Listen for changes in Surveys
             const surveysRef = doc(window.db, 'artifacts', window.appId, 'users', window.userId, 'appData', 'surveysList');
             onSnapshot(surveysRef, (docSnap) => {
                 if (docSnap.exists() && !window.isSavingLocal) {
                     const cloudData = docSnap.data().data;
                     if (cloudData && Array.isArray(cloudData)) {
                         window.surveys = cloudData;
-                        // Update UI without triggering another cloud save
                         window.updateUIAfterLoad();
                     }
                 }
-            }, (error) => {
-                console.error("Error listening to surveys:", error);
             });
 
-            // Listen for changes in Settings
             const settingsRef = doc(window.db, 'artifacts', window.appId, 'users', window.userId, 'appData', 'settings');
             onSnapshot(settingsRef, (docSnap) => {
                 if (docSnap.exists() && !window.isSavingLocal) {
@@ -915,8 +886,6 @@
                         if (window.currentTab === 'dashboard') window.renderDashboard();
                     }
                 }
-            }, (error) => {
-                console.error("Error listening to settings:", error);
             });
         }
     </script>
@@ -969,63 +938,6 @@
                 complaintStatus: 'pendiente',
                 comments: 'Demasiada espera en la recepción de urgencias. El médico nos atendió muy bien pero el ingreso a piso demoró más de 2 horas sin información.',
                 staffMentioned: null
-            },
-            {
-                id: 'SURV-103',
-                patientName: 'Carlos López',
-                date: `${_currPrefix}-26`,
-                roomFile: 'Consulta 12',
-                age: '52',
-                department: 'Consulta Externa',
-                doctorName: 'Dr. Fernando Martínez',
-                serviceRating: 5,
-                doctorRating: 5,
-                nursingRating: 5,
-                cleaningRating: 4,
-                waitRating: 5,
-                wouldRecommend: 'Definitivamente Sí',
-                isComplaint: false,
-                complaintStatus: 'ninguna',
-                comments: 'Atención impecable en recepción. El doctor explicó con mucho detalle todo mi diagnóstico y el tratamiento a seguir.',
-                staffMentioned: { name: 'Lic. Pedro (Recepción)', type: 'elogio' }
-            },
-            {
-                id: 'SURV-104',
-                patientName: 'Ana Sofía Ruiz',
-                date: `${_currPrefix}-25`,
-                roomFile: 'Hab. 305',
-                age: '29',
-                department: 'Pediatría',
-                doctorName: 'Dra. Sofía Castro',
-                serviceRating: 1,
-                doctorRating: 2,
-                nursingRating: 2,
-                cleaningRating: 1,
-                waitRating: 1,
-                wouldRecommend: 'No lo recomendaría',
-                isComplaint: true,
-                complaintStatus: 'resuelta',
-                comments: 'Falta de higiene en el baño del cuarto, la comida llegó fría y hubo un retraso constante en la entrega de medicamentos de mi hijo.',
-                staffMentioned: { name: 'Área de Nutrición', type: 'queja' }
-            },
-            {
-                id: 'SURV-105',
-                patientName: 'Jorge Ramírez',
-                date: `${_currPrefix}-24`,
-                roomFile: 'EXP-9012',
-                age: '61',
-                department: 'Radiología',
-                doctorName: 'Dr. Héctor Torres',
-                serviceRating: 4,
-                doctorRating: 5,
-                nursingRating: 4,
-                cleaningRating: 5,
-                waitRating: 4,
-                wouldRecommend: 'Definitivamente Sí',
-                isComplaint: false,
-                complaintStatus: 'ninguna',
-                comments: 'Muy atentos en el área de tomografía, todo el procedimiento fue ágil y el personal me hizo sentir cómodo.',
-                staffMentioned: { name: 'Enfr. Laura', type: 'elogio' }
             }
         ];
 
@@ -1077,61 +989,18 @@
                 successTitle: "¡Gracias por sus Comentarios!",
                 successMsg: "Su encuesta ha sido registrada correctamente. Sus valiosas observaciones nos ayudan a seguir mejorando nuestra atención.",
                 btnNew: "Registrar Nueva Encuesta"
-            },
-            en: {
-                title: "Patient Satisfaction Survey",
-                subtitle: "Help us improve by evaluating your experience, medical service, and our facilities.",
-                secGeneral: 'General Information',
-                lblDate: "Care / Discharge Date *",
-                lblName: 'Patient Name <span class="text-slate-400 font-normal ml-1">(Optional)</span>',
-                phName: "Anonymous or Full Name",
-                lblRoom: "Room / Med Rec #",
-                phRoom: "E.g. Room 302",
-                lblAge: "Age",
-                phAge: "E.g. 42",
-                lblDept: "Service / Department *",
-                deptOpts: ["Select area...", "Emergency", "Outpatient", "Hospitalization", "Pediatrics", "Laboratory", "Radiology", "Concierge / Guest Relations"],
-                lblDoctor: "Attending Physician",
-                phDoctor: "E.g. Dr. Fernando Martínez",
-                secEval: 'Service Evaluation',
-                lblService: '<i data-lucide="heart-handshake" class="w-4 h-4 text-brand-500"></i> General Service *',
-                servOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor / Complaint)", "1 ★☆☆☆☆ (Terrible)"],
-                lblDocRating: '<i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Doctor\'s Care *',
-                docOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
-                lblNurseRating: '<i data-lucide="activity" class="w-4 h-4 text-blue-500"></i> Nursing Care',
-                nurseOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
-                lblCleanRating: '<i data-lucide="sparkles" class="w-4 h-4 text-purple-500"></i> Cleanliness / Facilities',
-                cleanOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
-                lblWaitRating: '<i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Wait Time',
-                waitOpts: ["5 ★★★★★ (Fast & Prompt)", "4 ★★★★☆ (Acceptable)", "3 ★★★☆☆ (Normal)", "2 ★★☆☆☆ (Slow)", "1 ★☆☆☆☆ (Excessive Delay)"],
-                lblRecommend: '<i data-lucide="thumbs-up" class="w-4 h-4 text-emerald-500"></i> Would you recommend us?',
-                recOpts: ["Definitely Yes", "Maybe", "Would not recommend"],
-                lblHasStaff: '<div class="p-1.5 bg-brand-100 text-brand-600 rounded-lg"><i data-lucide="award" class="w-4 h-4"></i></div> Would you like to mention a staff member?',
-                lblStaffName: "Staff Name or Title",
-                phStaffName: "E.g. Nurse Laura, Mr. Pedro",
-                lblStaffType: "Mention Type",
-                stypeOpts: ["Positive Mention / Praise", "Observation / Service Report"],
-                lblComments: "Comments or Suggestions *",
-                phComments: "Please write your detailed observations here...",
-                btnSubmit: "Submit Survey",
-                successTitle: "Thank You for Your Feedback!",
-                successMsg: "Your survey has been registered successfully. Your valuable feedback helps us continue to improve our care.",
-                btnNew: "Submit Another Survey"
             }
         };
 
-        // Expose variables needed by the Firebase module module
         window.surveys = surveys;
         window.hospitalDischarges = hospitalDischarges;
         window.currentTab = currentTab;
-        window.isSavingLocal = false; // Flag to prevent circular updates
+        window.isSavingLocal = false;
         
         window.updateUIAfterLoad = function() {
-            // Re-assign local vars from globals in case cloud updated them
             surveys = window.surveys;
             hospitalDischarges = window.hospitalDischarges;
             
-            // Save to local storage for offline use
             localStorage.setItem(STORAGE_KEY, JSON.stringify(surveys));
             localStorage.setItem(DISCHARGES_KEY, hospitalDischarges.toString());
             
@@ -1175,17 +1044,13 @@
         async function saveSurveys() {
             window.isSavingLocal = true;
             
-            // Sync globals
             window.surveys = surveys;
             window.hospitalDischarges = hospitalDischarges;
             
-            // Save locally
             localStorage.setItem(STORAGE_KEY, JSON.stringify(surveys));
             localStorage.setItem(DISCHARGES_KEY, hospitalDischarges.toString());
             
-            // Try saving to cloud
-            if (typeof window.saveToCloud === 'function' && navigator.onLine) {
-                // Save asynchronously without blocking UI
+            if (typeof window.saveToCloud === 'function') {
                 window.saveToCloud(surveys, 'surveys').catch(e => console.error("Cloud save failed", e));
                 window.saveToCloud(hospitalDischarges, 'settings').catch(e => console.error("Cloud settings save failed", e));
             }
@@ -1219,19 +1084,6 @@
             currentLang = lang;
             const t = SURVEY_I18N[lang];
             if (!t) return;
-
-            const btnEs = document.getElementById('lang-btn-es');
-            const btnEn = document.getElementById('lang-btn-en');
-            if (btnEs && btnEn) {
-                if (lang === 'es') {
-                    btnEs.className = "px-3 py-1.5 rounded-lg transition-all bg-white text-brand-800 shadow-sm";
-                    btnEn.className = "px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10";
-                } else {
-                    btnEn.className = "px-3 py-1.5 rounded-lg transition-all bg-white text-brand-800 shadow-sm";
-                    btnEs.className = "px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10";
-                }
-            }
-
             document.getElementById('i18n-survey-title').textContent = t.title;
             document.getElementById('i18n-survey-subtitle').textContent = t.subtitle;
             document.getElementById('i18n-sec-general').textContent = t.secGeneral;
@@ -1467,7 +1319,7 @@
             departmentChartObj = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: depts.map(d => d.replace(' / ', '\n')), // Shorten labels
+                    labels: depts.map(d => d.replace(' / ', '\n')),
                     datasets: [
                         { label: 'Satisfechas (4-5★)', data: satisfiedData, backgroundColor: '#0ea5e9', borderRadius: 4, barPercentage: 0.7 },
                         { label: 'Quejas (1-2★)', data: complaintData, backgroundColor: '#f43f5e', borderRadius: 4, barPercentage: 0.7 }
@@ -1786,8 +1638,7 @@
             document.getElementById('standalone-form-container').classList.add('hidden');
             document.getElementById('standalone-success-card').classList.remove('hidden');
             
-            const localMsg = navigator.onLine ? "Encuesta guardada y sincronizada." : "Encuesta guardada sin conexión (Modo Local).";
-            showToast(localMsg, "success");
+            showToast("¡Encuesta enviada y registrada correctamente!", "success");
         }
 
         function resetPublicSurveyForm() {
@@ -1836,14 +1687,6 @@
                         <div class="flex justify-between items-center pb-2 border-b border-slate-100">
                             <span class="text-slate-700 font-bold flex items-center gap-1.5"><i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Médica</span>
                             <span class="font-black text-emerald-600 text-base">${s.doctorRating} ★</span>
-                        </div>
-                        <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
-                            <span>Enfermería:</span>
-                            <span class="font-bold">${s.nursingRating || '-'} ★</span>
-                        </div>
-                        <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
-                            <span>Limpieza:</span>
-                            <span class="font-bold">${s.cleaningRating || '-'} ★</span>
                         </div>
                     </div>
 
@@ -1895,9 +1738,7 @@
         function exportKPIsPDF() {
             const element = document.getElementById('view-dashboard');
             if (!element) return;
-
             showToast("Generando reporte PDF...", "info");
-
             const opt = {
                 margin:       [0.3, 0.3, 0.3, 0.3],
                 filename:     `MedSat_KPIs_${new Date().toISOString().split('T')[0]}.pdf`,
@@ -1905,7 +1746,6 @@
                 html2canvas:  { scale: 2, useCORS: true, logging: false },
                 jsPDF:        { unit: 'in', format: 'letter', orientation: 'landscape' }
             };
-
             html2pdf().set(opt).from(element).save().then(() => {
                 showToast("Reporte PDF descargado.", "success");
             });
@@ -1919,7 +1759,7 @@
             const resolvedPct = document.getElementById('kpi-resolved-pct').textContent;
             const complaintsPerDischarge = document.getElementById('kpi-complaints-per-discharge').textContent;
 
-            const text = `REPORTE EJECUTIVO DE KPIS HOSPITALARIOS - MEDSAT ANALYTICS\nFecha: ${new Date().toLocaleDateString('es-ES')}\n\n--------------------------------------------------\n1. Calificación en el Servicio: ${avgService} / 5 ★\n2. Calificación del Médico: ${avgDoctor} / 5 ★\n3. Quejas Totales: ${totalComplaints}\n4. % Quejas Resueltas: ${resolvedPct}\n5. % Quejas / Egresos: ${complaintsPerDischarge} (s/ ${hospitalDischarges})\n--------------------------------------------------\nTotal de Encuestas Capturadas: ${total}\n\nAtentamente,\nDirección de Calidad y Atención al Paciente`;
+            const text = `REPORTE EJECUTIVO DE KPIS HOSPITALARIOS - MEDSAT ANALYTICS\nFecha: ${new Date().toLocaleDateString('es-ES')}\n\n1. Calificación en el Servicio: ${avgService} / 5 ★\n2. Calificación del Médico: ${avgDoctor} / 5 ★\n3. Quejas Totales: ${totalComplaints}\n4. % Quejas Resueltas: ${resolvedPct}\n5. % Quejas / Egresos: ${complaintsPerDischarge} (s/ ${hospitalDischarges})\n\nTotal de Encuestas Capturadas: ${total}\n\nAtentamente,\nDirección de Calidad`;
 
             document.getElementById('email-body-preview').value = text;
             openModal('email-kpi-modal');
@@ -1930,7 +1770,6 @@
             const recipient = document.getElementById('email-recipient').value;
             const body = encodeURIComponent(document.getElementById('email-body-preview').value);
             const subject = encodeURIComponent("Reporte Ejecutivo KPIs Hospitalarios");
-
             window.location.href = `mailto:${recipient}?subject=${subject}&body=${body}`;
             closeModal('email-kpi-modal');
         }
@@ -1943,40 +1782,6 @@
         function copySurveyLink() {
             const url = window.location.origin + window.location.pathname + '#survey';
             fallbackCopy(url);
-        }
-
-        function exportBackupJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(surveys, null, 2));
-            const dlAnchorElem = document.createElement('a');
-            dlAnchorElem.setAttribute("href", dataStr);
-            dlAnchorElem.setAttribute("download", `medsat_backup_${new Date().toISOString().split('T')[0]}.json`);
-            dlAnchorElem.click();
-            showToast("Respaldo JSON descargado con éxito.", "success");
-        }
-
-        function importBackupJSON(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const importedData = JSON.parse(e.target.result);
-                    if (Array.isArray(importedData)) {
-                        surveys = importedData;
-                        saveSurveys();
-                        showToast("Base de datos restaurada correctamente. Actualizando...", "success");
-                        // Recargar la interfaz después de 1 segundo para aplicar todos los cambios visuales
-                        setTimeout(() => window.location.reload(), 1200);
-                    } else {
-                        showToast("Error: El archivo no tiene el formato correcto.", "warning");
-                    }
-                } catch (error) {
-                    showToast("Error al leer el archivo de respaldo.", "warning");
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = ''; // Resetear el input para permitir cargar el mismo archivo nuevamente si es necesario
         }
 
         function fallbackCopy(text) {
@@ -1998,9 +1803,7 @@
                 showToast("No hay datos para exportar", "warning");
                 return;
             }
-
-            let csv = 'ID,Fecha,Paciente,Habitacion_Expediente,Edad,Servicio,Medico_Tratante,Calific_Servicio,Calific_Medico,Calific_Enfermeria,Calific_Limpieza,Calific_Tiempo,Recomendaria,Es_Queja,Estado_Queja,Personal_Mencionado,Comentario\n';
-
+            let csv = 'ID,Fecha,Paciente,Habitacion_Expediente,Edad,Servicio,Medico_Tratante,Calific_Servicio,Calific_Medico,Recomendaria,Es_Queja,Estado_Queja,Comentario\n';
             surveys.forEach(s => {
                 const pName = `"${(s.patientName || 'Anónimo').replace(/"/g, '""')}"`;
                 const room = `"${(s.roomFile || '').replace(/"/g, '""')}"`;
@@ -2008,11 +1811,8 @@
                 const doc = `"${(s.doctorName || '').replace(/"/g, '""')}"`;
                 const rec = `"${(s.wouldRecommend || '').replace(/"/g, '""')}"`;
                 const comm = `"${(s.comments || '').replace(/"/g, '""')}"`;
-                const staff = s.staffMentioned ? `"${s.staffMentioned.name.replace(/"/g, '""')}"` : '""';
-
-                csv += `${s.id},${s.date},${pName},${room},${s.age || ''},${dept},${doc},${s.serviceRating},${s.doctorRating},${s.nursingRating || ''},${s.cleaningRating || ''},${s.waitRating || ''},${rec},${s.isComplaint ? 'SI' : 'NO'},${s.complaintStatus},${staff},${comm}\n`;
+                csv += `${s.id},${s.date},${pName},${room},${s.age || ''},${dept},${doc},${s.serviceRating},${s.doctorRating},${rec},${s.isComplaint ? 'SI' : 'NO'},${s.complaintStatus},${comm}\n`;
             });
-
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2020,42 +1820,7 @@
             a.download = `MedSat_Encuestas_${new Date().toISOString().split('T')[0]}.csv`;
             a.click();
             URL.revokeObjectURL(url);
-
             showToast("Reporte CSV descargado.", "success");
-        }
-
-        function initOfflineManager() {
-            function updateOnlineStatus() {
-                const statusDot = document.getElementById('status-dot');
-                const statusText = document.getElementById('status-text');
-                const badge = document.getElementById('offline-status-badge');
-                
-                if (navigator.onLine) {
-                    if (statusDot) statusDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse";
-                    if (statusText) statusText.textContent = "Sincronizado";
-                    if (badge) {
-                        badge.classList.remove('bg-amber-50', 'text-amber-700', 'border-amber-200');
-                        badge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
-                    }
-                    
-                    // Re-sync on reconnection
-                    if (typeof window.saveToCloud === 'function' && window.firebaseInitialized) {
-                        window.saveToCloud(window.surveys, 'surveys');
-                        window.saveToCloud(window.hospitalDischarges, 'settings');
-                    }
-
-                } else {
-                    if (statusDot) statusDot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
-                    if (statusText) statusText.textContent = "Modo Local (Offline)";
-                    if (badge) {
-                        badge.classList.remove('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
-                        badge.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
-                    }
-                }
-            }
-            window.addEventListener('online', updateOnlineStatus);
-            window.addEventListener('offline', updateOnlineStatus);
-            updateOnlineStatus();
         }
 
         function checkRoute() {
@@ -2076,18 +1841,13 @@
 
         function escapeHtml(str) {
             if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
         function openModal(id) {
             const modal = document.getElementById(id);
             if (modal) {
                 modal.classList.remove('hidden');
-                // Trigger reflow for animation
                 void modal.offsetWidth; 
                 modal.querySelector('div').classList.add('animate-slide-up');
             }
@@ -2102,9 +1862,7 @@
             const toastMsg = document.getElementById('toast-message');
             const toastIcon = document.getElementById('toast-icon');
             if (!toast || !toastMsg) return;
-
             toastMsg.textContent = message;
-            
             if (type === "success") {
                 toastIcon.setAttribute('data-lucide', 'check-circle');
                 toastIcon.className = "w-4 h-4 text-emerald-400";
@@ -2116,19 +1874,14 @@
                 toastIcon.className = "w-4 h-4 text-brand-400";
             }
             lucide.createIcons();
-
             toast.classList.remove('translate-y-24', 'opacity-0');
-
-            setTimeout(() => {
-                toast.classList.add('translate-y-24', 'opacity-0');
-            }, 3000);
+            setTimeout(() => { toast.classList.add('translate-y-24', 'opacity-0'); }, 3000);
         }
 
         window.addEventListener('hashchange', checkRoute);
 
         window.onload = function() {
             loadData();
-            initOfflineManager();
             checkRoute();
             lucide.createIcons();
         };
