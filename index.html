@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Encuestas de Pacientes & KPIs Hospitalarios</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- HTML2PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Hide number input spinners */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- Top Header Navigation -->
+    <header id="main-header" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo & Title -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-brand-600 text-white rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+                        <i data-lucide="hospital" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="public-survey-badge" class="hidden bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200">Formulario Pacientes</span>
+                            
+                            <span id="offline-status-badge" class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1 shadow-sm transition-colors duration-300">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" id="status-dot"></span>
+                                <span id="status-text">Local / En línea</span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium" id="header-subtitle">Gestión Hospitalaria de Encuestas y Menciones</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs (Desktop Admin View) -->
+                <nav id="admin-nav" class="hidden md:flex space-x-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/50">
+                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 bg-white text-brand-600 shadow-sm border border-slate-200/50">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 inline-block mr-1.5 -mt-0.5"></i> Dashboard & KPIs
+                    </button>
+                    <button onclick="switchTab('surveys')" id="tab-surveys" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 transition-all duration-200">
+                        <i data-lucide="clipboard-list" class="w-4 h-4 inline-block mr-1.5 -mt-0.5"></i> Encuestas (<span id="total-surveys-badge">0</span>)
+                    </button>
+                    <button onclick="switchTab('staff')" id="tab-staff" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 transition-all duration-200">
+                        <i data-lucide="users" class="w-4 h-4 inline-block mr-1.5 -mt-0.5"></i> Menciones Personal
+                    </button>
+                </nav>
+
+                <!-- Actions Link -->
+                <div id="admin-actions" class="flex items-center space-x-2">
+                    <button onclick="copySurveyLink()" title="Copiar enlace directo a la encuesta de pacientes" class="bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 shadow-sm active:scale-95">
+                        <i data-lucide="link" class="w-4 h-4 text-brand-600"></i>
+                        <span class="hidden sm:inline">Link Encuesta</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Bar (Admin View) -->
+        <div id="mob-admin-nav" class="md:hidden flex border-t border-slate-200 bg-white px-2 py-2 justify-around text-xs font-medium text-slate-600 shadow-sm">
+            <button onclick="switchTab('dashboard')" id="mob-tab-dashboard" class="mob-tab flex flex-col items-center py-1 px-3 rounded-lg text-brand-600 font-bold transition-colors">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mb-1"></i> Dashboard
+            </button>
+            <button onclick="switchTab('surveys')" id="mob-tab-surveys" class="mob-tab flex flex-col items-center py-1 px-3 rounded-lg transition-colors">
+                <i data-lucide="clipboard-list" class="w-5 h-5 mb-1"></i> Encuestas
+            </button>
+            <button onclick="switchTab('staff')" id="mob-tab-staff" class="mob-tab flex flex-col items-center py-1 px-3 rounded-lg transition-colors">
+                <i data-lucide="users" class="w-5 h-5 mb-1"></i> Personal
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- VIEW 1: DASHBOARD & KPIS (Admin view) -->
+        <section id="view-dashboard" class="space-y-6 animate-fade-in">
+            <!-- Header Filter Bar & Hospital Discharges Setting -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">Panel de Control & Indicadores Clave</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Desempeño general de servicio, médicos y gestión de quejas hospitalarias</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- Config Egresos Totales -->
+                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl shadow-sm">
+                        <i data-lucide="log-out" class="w-4 h-4 text-slate-500"></i>
+                        <label for="discharges-input" class="text-xs text-slate-600 font-medium">Egresos Totales:</label>
+                        <input type="number" id="discharges-input" value="180" min="1" onchange="updateDischarges(this.value)" class="w-16 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-brand-700 text-center outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-sm focus-within:ring-2 focus-within:ring-brand-500 transition-all">
+                        <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>
+                        <input type="month" id="kpi-month-filter" onchange="renderDashboard()" class="text-xs font-semibold text-slate-700 outline-none cursor-pointer bg-transparent" title="Filtrar por mes">
+                        <button onclick="clearMonthFilter()" title="Mostrar todo el tiempo" class="text-slate-400 hover:text-rose-500 transition-colors ml-1">
+                            <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <button onclick="exportKPIsPDF()" title="Exportar reporte de KPIs a PDF" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm active:scale-95">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Exportar PDF</span>
+                    </button>
+
+                    <!-- NUEVOS BOTONES DE RESPALDO Y RESTAURACIÓN -->
+                    <div class="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+
+                    <button onclick="exportBackupJSON()" title="Descargar respaldo completo de datos" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm active:scale-95">
+                        <i data-lucide="database-backup" class="w-4 h-4"></i>
+                        <span class="hidden xl:inline">Respaldar</span>
+                    </button>
+
+                    <button onclick="document.getElementById('import-file').click()" title="Restaurar datos desde archivo" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm active:scale-95">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span class="hidden xl:inline">Restaurar</span>
+                    </button>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+                    
+                    <div class="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+                    <!-- FIN NUEVOS BOTONES -->
+
+                    <button onclick="openEmailKPIModal()" title="Enviar resumen de KPIs por correo" class="bg-brand-600 hover:bg-brand-700 text-white border border-transparent px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm shadow-brand-500/30 active:scale-95">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Enviar Correo</span>
+                    </button>
+
+                    <button onclick="resetToDemoData()" title="Restablecer datos demo" class="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 border border-transparent hover:border-brand-100 rounded-xl transition-all shadow-sm bg-white">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PRIMARY REQUESTED KPIs GRID -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
+                <!-- 1. Calificación en el Servicio -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                        <i data-lucide="heart-handshake" class="w-16 h-16 text-blue-600"></i>
+                    </div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Calificación Servicio</span>
+                        <div class="p-1.5 bg-blue-50 text-blue-600 rounded-lg">
+                            <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-service-score">0.0</span>
+                        <span class="text-xs text-amber-500 font-bold">/ 5 ★</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2.5 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Atención general
+                    </p>
+                </div>
+
+                <!-- 2. Calificación del Médico -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+                     <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                        <i data-lucide="stethoscope" class="w-16 h-16 text-emerald-600"></i>
+                    </div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Calificación Médico</span>
+                        <div class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">
+                            <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-doctor-score">0.0</span>
+                        <span class="text-xs text-amber-500 font-bold">/ 5 ★</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2.5 flex items-center gap-1.5">
+                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Desempeño médico
+                    </p>
+                </div>
+
+                <!-- 3. Quejas Hospitalarias Totales -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+                     <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                        <i data-lucide="alert-triangle" class="w-16 h-16 text-rose-600"></i>
+                    </div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Quejas Totales</span>
+                        <div class="p-1.5 bg-rose-50 text-rose-600 rounded-lg">
+                            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-3xl font-extrabold text-rose-600 tracking-tight" id="kpi-total-complaints">0</span>
+                        <span class="text-[11px] font-semibold text-rose-500 bg-rose-50 px-1.5 py-0.5 rounded-md" id="kpi-complaint-rate">0%</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2.5 flex items-center gap-1.5">
+                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Evaluación &lt; 3 estrellas
+                    </p>
+                </div>
+
+                <!-- 4. % Quejas resueltas -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+                     <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                        <i data-lucide="check-circle-2" class="w-16 h-16 text-purple-600"></i>
+                    </div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">% Resueltas</span>
+                        <div class="p-1.5 bg-purple-50 text-purple-600 rounded-lg">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-resolved-pct">0%</span>
+                        <span class="text-[11px] text-slate-500 font-medium" id="kpi-resolved-count">(0/0)</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2.5 flex items-center gap-1.5">
+                         <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span> Casos cerrados
+                    </p>
+                </div>
+
+                <!-- 5. % Quejas / Egresos -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+                     <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                        <i data-lucide="percent" class="w-16 h-16 text-amber-600"></i>
+                    </div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">% Quejas/Egresos</span>
+                        <div class="p-1.5 bg-amber-50 text-amber-600 rounded-lg">
+                            <i data-lucide="percent" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-complaints-per-discharge">0%</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-2.5 flex items-center gap-1.5 truncate" id="kpi-discharges-sub">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> s/ 180 egresos
+                    </p>
+                </div>
+            </div>
+
+            <!-- SECONDARY SUMMARY BAR -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-slate-900 text-white p-5 rounded-2xl flex items-center justify-between shadow-md relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/5 rounded-full blur-xl"></div>
+                    <div class="relative z-10">
+                        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">Encuestas Capturadas</p>
+                        <h3 class="text-3xl font-black" id="kpi-total-surveys">0</h3>
+                    </div>
+                    <div class="p-3.5 bg-slate-800 rounded-xl text-brand-400 relative z-10">
+                        <i data-lucide="file-text" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white p-5 rounded-2xl flex items-center justify-between shadow-md relative overflow-hidden">
+                     <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+                    <div class="relative z-10">
+                        <p class="text-xs text-emerald-100 font-semibold uppercase tracking-wider mb-1">Satisfacción General</p>
+                        <h3 class="text-3xl font-black" id="kpi-satisfaction-rate">0%</h3>
+                    </div>
+                    <div class="p-3.5 bg-black/10 rounded-xl text-white relative z-10">
+                        <i data-lucide="thumbs-up" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-purple-600 to-purple-700 text-white p-5 rounded-2xl flex items-center justify-between shadow-md relative overflow-hidden">
+                     <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+                    <div class="relative z-10">
+                        <p class="text-xs text-purple-200 font-semibold uppercase tracking-wider mb-1">Personal Mencionado</p>
+                        <h3 class="text-3xl font-black" id="kpi-staff-mentions">0</h3>
+                    </div>
+                    <div class="p-3.5 bg-black/10 rounded-xl text-white relative z-10">
+                        <i data-lucide="users" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Chart 1: Satisfacción General (Donut) -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <div class="p-1.5 bg-brand-50 text-brand-600 rounded-lg"><i data-lucide="pie-chart" class="w-4 h-4"></i></div>
+                                Distribución
+                            </h3>
+                            <p class="text-[11px] text-slate-500 mt-1">Clasificación por estrellas</p>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-h-[240px] relative flex items-center justify-center">
+                        <canvas id="satisfactionChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Satisfacción por Departamento (Bar Chart) -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:col-span-2">
+                     <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <div class="p-1.5 bg-brand-50 text-brand-600 rounded-lg"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></div>
+                                Desempeño por Departamento
+                            </h3>
+                            <p class="text-[11px] text-slate-500 mt-1">Comparativa de encuestas satisfechas vs quejas</p>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-h-[240px] w-full relative">
+                        <canvas id="departmentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Highlights & Critical Complaints List -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Top Recognized Staff -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <div class="p-1.5 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="award" class="w-4 h-4"></i></div>
+                            Top Personal Destacado
+                        </h3>
+                        <span class="text-[10px] bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Elogios</span>
+                    </div>
+                    <div id="top-praised-staff-list" class="space-y-3 flex-1">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Recent Complaints & Resolution Status -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col">
+                    <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                             <div class="p-1.5 bg-rose-50 text-rose-600 rounded-lg"><i data-lucide="alert-circle" class="w-4 h-4"></i></div>
+                            Seguimiento de Quejas
+                        </h3>
+                        <span class="text-[10px] bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Prioridad</span>
+                    </div>
+                    <div id="critical-feedback-list" class="space-y-3 max-h-[300px] overflow-y-auto custom-scrollbar pr-2 flex-1">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: SURVEY LIST & MANAGEMENT -->
+        <section id="view-surveys" class="hidden space-y-5 animate-fade-in">
+            <!-- Header & Filter Toolbar -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800 tracking-tight">Registro e Historial de Encuestas</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Examine y gestione todas las encuestas capturadas en el sistema</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="exportToCSV()" class="bg-white hover:bg-emerald-50 text-emerald-700 px-4 py-2 rounded-xl text-xs font-semibold transition-all border border-emerald-200 shadow-sm flex items-center gap-1.5 active:scale-95">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Exportar CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Controls -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Búsqueda</label>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+                            <input type="text" id="filter-search" oninput="applyFilters()" placeholder="Paciente, médico, comentario..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Calificación</label>
+                        <select id="filter-satisfaction" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2 px-3 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                            <option value="all">Todas las calificaciones</option>
+                            <option value="good">Satisfactorias (4-5 ★)</option>
+                            <option value="neutral">Neutras (3 ★)</option>
+                            <option value="bad">Quejas / Inconformidad (1-2 ★)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Departamento</label>
+                        <select id="filter-department" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2 px-3 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                            <option value="all">Todos los Departamentos</option>
+                            <option value="Urgencias">Urgencias</option>
+                            <option value="Consulta Externa">Consulta Externa</option>
+                            <option value="Hospitalización">Hospitalización</option>
+                            <option value="Pediatría">Pediatría</option>
+                            <option value="Laboratorio">Laboratorio</option>
+                            <option value="Radiología">Radiología</option>
+                            <option value="Concierge / Atención">Concierge / Atención</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Estado de Queja</label>
+                        <select id="filter-status" onchange="applyFilters()" class="w-full bg-slate-50 border border-slate-200 rounded-xl text-xs py-2 px-3 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                            <option value="all">Todos los estados</option>
+                            <option value="resuelta">Quejas Resueltas</option>
+                            <option value="pendiente">Quejas Pendientes</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Surveys Table Container -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs text-slate-600 whitespace-nowrap">
+                        <thead class="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-200 text-[10px] uppercase tracking-wider">
+                            <tr>
+                                <th class="py-3 px-4">Fecha</th>
+                                <th class="py-3 px-4">Paciente & Hab.</th>
+                                <th class="py-3 px-4">Departamento</th>
+                                <th class="py-3 px-4">Servicio</th>
+                                <th class="py-3 px-4">Médico</th>
+                                <th class="py-3 px-4">Estado</th>
+                                <th class="py-3 px-4">Personal Men.</th>
+                                <th class="py-3 px-4 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="surveys-table-body" class="divide-y divide-slate-100">
+                            <!-- Table Rows render via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-surveys-state" class="hidden p-12 text-center bg-slate-50/50">
+                    <div class="w-16 h-16 bg-white border border-slate-200 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+                        <i data-lucide="inbox" class="w-8 h-8 text-slate-300"></i>
+                    </div>
+                    <p class="text-sm font-bold text-slate-700">No se encontraron encuestas</p>
+                    <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Intente modificar los filtros de búsqueda o asegúrese de tener datos registrados.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: STAFF MENTIONS DIRECTORY -->
+        <section id="view-staff" class="hidden space-y-5 animate-fade-in">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">Directorio de Menciones de Personal</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Métricas individuales acumuladas de reconocimientos y observaciones del paciente</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-xl border border-emerald-100 flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="thumbs-up" class="w-4 h-4"></i> <span id="staff-total-praises" class="text-sm">0</span> Elogios
+                    </span>
+                    <span class="text-xs font-bold bg-rose-50 text-rose-700 px-3 py-1.5 rounded-xl border border-rose-100 flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="thumbs-down" class="w-4 h-4"></i> <span id="staff-total-complaints" class="text-sm">0</span> Observaciones
+                    </span>
+                </div>
+            </div>
+
+            <!-- Staff Grid Cards -->
+            <div id="staff-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- JS populated staff cards -->
+            </div>
+        </section>
+
+        <!-- VIEW 4: STANDALONE PUBLIC SURVEY VIEW (Solo la encuesta de paciente) -->
+    <section id="view-public-survey" class="hidden max-w-2xl mx-auto py-4 px-2 space-y-6 animate-slide-up">
+        <!-- Standalone Survey Card Header -->
+        <div class="bg-[#1a4369] text-white p-8 rounded-[2rem] shadow-xl text-center space-y-4 relative overflow-hidden">
+             <!-- Decorative elements removed for a cleaner solid look -->
+            
+            <!-- Language Selector Toggle -->
+            <div class="absolute top-4 right-4 flex items-center justify-center bg-black/20 backdrop-blur-md rounded-xl p-1 text-[11px] font-bold border border-white/10 z-10">
+                <button type="button" id="lang-btn-es" onclick="setSurveyLanguage('es')" class="px-3 py-1.5 rounded-lg transition-all bg-white text-[#1a4369] shadow-sm">🇲🇽 ES</button>
+                <button type="button" id="lang-btn-en" onclick="setSurveyLanguage('en')" class="px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10">🇺🇸 EN</button>
+            </div>
+
+            <!-- Logo Image -->
+            <div class="relative z-10 w-24 h-24 mx-auto mb-3 flex items-center justify-center bg-white p-3.5 rounded-[1.5rem] shadow-xl border-4 border-[#1a4369]/20">
+                <!-- SVG Medical Cross (Reemplazo escalable para la imagen local) -->
+                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M25 50 h50 M50 25 v50" stroke="#1a4369" stroke-width="18" stroke-linecap="round"/>
+                </svg>
+            </div>
+            
+            <h2 class="relative z-10 text-2xl sm:text-3xl font-black tracking-tight mt-2" id="i18n-survey-title">Encuesta de Satisfacción del Paciente</h2>
+            <p class="relative z-10 text-blue-100 text-xs sm:text-sm max-w-md mx-auto font-medium" id="i18n-survey-subtitle">Ayúdenos a mejorar evaluando su experiencia, el servicio médico y nuestras instalaciones.</p>
+        </div>
+
+        <!-- Form Container -->
+            <div id="standalone-form-container" class="bg-white p-6 sm:p-10 rounded-[2rem] border border-slate-200/60 shadow-xl shadow-slate-200/50">
+                <form id="public-survey-form" onsubmit="handlePublicSurveySubmit(event)" class="space-y-8">
+                    
+                    <!-- Datos de Identificación del Paciente -->
+                    <div class="space-y-5">
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="p-1.5 bg-brand-50 text-brand-600 rounded-lg"><i data-lucide="user-check" class="w-4 h-4"></i></div>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800" id="i18n-sec-general">Datos Generales</h3>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-date">Fecha de Alta / Atención *</label>
+                                <input type="date" id="public-date" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-name">Nombre del Paciente <span class="text-slate-400 font-normal ml-1">(Opcional)</span></label>
+                                <input type="text" id="public-patient-name" placeholder="Anónimo o Nombre completo" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all placeholder:text-slate-400">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-room">Habitación / Exp.</label>
+                                <input type="text" id="public-room-file" placeholder="Ej: Hab. 302" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all placeholder:text-slate-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-age">Edad</label>
+                                <input type="number" id="public-patient-age" min="0" max="120" placeholder="Ej: 42" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all placeholder:text-slate-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-dept">Servicio / Área *</label>
+                                <select id="public-department" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                                    <option value="" id="opt-dept-0" disabled selected>Seleccione área...</option>
+                                    <option value="Urgencias" id="opt-dept-1">Urgencias</option>
+                                    <option value="Consulta Externa" id="opt-dept-2">Consulta Externa</option>
+                                    <option value="Hospitalización" id="opt-dept-3">Hospitalización</option>
+                                    <option value="Pediatría" id="opt-dept-4">Pediatría</option>
+                                    <option value="Laboratorio" id="opt-dept-5">Laboratorio</option>
+                                    <option value="Radiología" id="opt-dept-6">Radiología</option>
+                                    <option value="Concierge / Atención" id="opt-dept-7">Concierge / Atención</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-doctor">Médico Tratante</label>
+                            <input type="text" id="public-doctor-name" placeholder="Ej: Dr. Fernando Martínez" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all placeholder:text-slate-400">
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- CALIFICACIONES Y EVALUACIÓN DETALLADA -->
+                    <div class="space-y-5">
+                         <div class="flex items-center gap-2 mb-2">
+                            <div class="p-1.5 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="star" class="w-4 h-4"></i></div>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800" id="i18n-sec-eval">Evaluación del Servicio</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/50 p-5 rounded-[1.5rem] border border-slate-200/80">
+                            <!-- Calificación Servicio General -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-service">
+                                    <i data-lucide="heart-handshake" class="w-4 h-4 text-brand-500"></i> Servicio General *
+                                </label>
+                                <select id="public-service-rating" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer transition-all hover:border-brand-300">
+                                    <option value="5" id="opt-serv-5">5 ★★★★★ (Excelente)</option>
+                                    <option value="4" id="opt-serv-4">4 ★★★★☆ (Bueno)</option>
+                                    <option value="3" id="opt-serv-3">3 ★★★☆☆ (Regular)</option>
+                                    <option value="2" id="opt-serv-2">2 ★★☆☆☆ (Malo / Queja)</option>
+                                    <option value="1" id="opt-serv-1">1 ★☆☆☆☆ (Pésimo)</option>
+                                </select>
+                            </div>
+
+                            <!-- Calificación Médico -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-doc-rating">
+                                    <i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Atención del Médico *
+                                </label>
+                                <select id="public-doctor-rating" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer transition-all hover:border-brand-300">
+                                    <option value="5" id="opt-doc-5">5 ★★★★★ (Excelente)</option>
+                                    <option value="4" id="opt-doc-4">4 ★★★★☆ (Bueno)</option>
+                                    <option value="3" id="opt-doc-3">3 ★★★☆☆ (Regular)</option>
+                                    <option value="2" id="opt-doc-2">2 ★★☆☆☆ (Malo)</option>
+                                    <option value="1" id="opt-doc-1">1 ★☆☆☆☆ (Pésimo)</option>
+                                </select>
+                            </div>
+
+                            <!-- Atención de Enfermería -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-nurse-rating">
+                                    <i data-lucide="activity" class="w-4 h-4 text-blue-500"></i> Atención de Enfermería
+                                </label>
+                                <select id="public-nursing-rating" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer transition-all hover:border-brand-300">
+                                    <option value="5" id="opt-nurse-5">5 ★★★★★ (Excelente)</option>
+                                    <option value="4" id="opt-nurse-4">4 ★★★★☆ (Bueno)</option>
+                                    <option value="3" id="opt-nurse-3">3 ★★★☆☆ (Regular)</option>
+                                    <option value="2" id="opt-nurse-2">2 ★★☆☆☆ (Malo)</option>
+                                    <option value="1" id="opt-nurse-1">1 ★☆☆☆☆ (Pésimo)</option>
+                                </select>
+                            </div>
+
+                            <!-- Limpieza e Higiene -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-clean-rating">
+                                    <i data-lucide="sparkles" class="w-4 h-4 text-purple-500"></i> Limpieza e Instalaciones
+                                </label>
+                                <select id="public-cleaning-rating" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer transition-all hover:border-brand-300">
+                                    <option value="5" id="opt-clean-5">5 ★★★★★ (Excelente)</option>
+                                    <option value="4" id="opt-clean-4">4 ★★★★☆ (Bueno)</option>
+                                    <option value="3" id="opt-clean-3">3 ★★★☆☆ (Regular)</option>
+                                    <option value="2" id="opt-clean-2">2 ★★☆☆☆ (Malo)</option>
+                                    <option value="1" id="opt-clean-1">1 ★☆☆☆☆ (Pésimo)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-wait-rating">
+                                    <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Tiempo de Espera
+                                </label>
+                                <select id="public-wait-rating" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                                    <option value="5" id="opt-wait-5">5 ★★★★★ (Rápido y ágil)</option>
+                                    <option value="4" id="opt-wait-4">4 ★★★★☆ (Aceptable)</option>
+                                    <option value="3" id="opt-wait-3">3 ★★★☆☆ (Normal)</option>
+                                    <option value="2" id="opt-wait-2">2 ★★☆☆☆ (Lento)</option>
+                                    <option value="1" id="opt-wait-1">1 ★☆☆☆☆ (Demasiada demora)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-recommend">
+                                    <i data-lucide="thumbs-up" class="w-4 h-4 text-emerald-500"></i> ¿Nos Recomendaría?
+                                </label>
+                                <select id="public-would-recommend" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                                    <option value="Definitivamente Sí" id="opt-rec-1">Definitivamente Sí</option>
+                                    <option value="Tal vez" id="opt-rec-2">Tal vez</option>
+                                    <option value="No lo recomendaría" id="opt-rec-3">No lo recomendaría</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mención de Personal -->
+                    <div class="p-5 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-[1.5rem] space-y-4 shadow-sm">
+                        <div class="flex items-center justify-between cursor-pointer" onclick="document.getElementById('public-has-staff').click()">
+                            <label class="text-sm font-bold text-slate-800 flex items-center gap-2 cursor-pointer" id="i18n-lbl-has-staff">
+                                <div class="p-1.5 bg-brand-100 text-brand-600 rounded-lg"><i data-lucide="award" class="w-4 h-4"></i></div>
+                                ¿Desea mencionar a alguien del personal?
+                            </label>
+                            <div class="relative flex items-center">
+                                <input type="checkbox" id="public-has-staff" onchange="togglePublicStaffFields()" class="w-5 h-5 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer">
+                            </div>
+                        </div>
+                        
+                        <div id="public-staff-fields" class="hidden space-y-4 pt-4 border-t border-slate-200 animate-fade-in">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 mb-1.5" id="i18n-lbl-staff-name">Nombre o Cargo</label>
+                                    <input type="text" id="public-staff-name" placeholder="Ej: Enfr. Laura, Lic. Pedro" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500 shadow-sm transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 mb-1.5" id="i18n-lbl-staff-type">Tipo de Mención</label>
+                                    <select id="public-staff-type" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500 shadow-sm cursor-pointer transition-all">
+                                        <option value="elogio" id="opt-stype-1">Mención Positiva / Felicitación</option>
+                                        <option value="queja" id="opt-stype-2">Observación / Reporte de Atención</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Comentarios -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-800 mb-2" id="i18n-lbl-comments">Comentarios o Sugerencias *</label>
+                        <textarea id="public-comments" rows="4" required placeholder="Escriba aquí sus observaciones detalladas..." class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all resize-none shadow-sm"></textarea>
+                    </div>
+
+                    <!-- Botón de Enviar -->
+                    <div class="pt-4">
+                        <button type="submit" class="w-full py-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-xl shadow-brand-500/30 transition-all text-base flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                            <span id="i18n-btn-submit">Enviar Encuesta</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Confirmation State (Hidden by default) -->
+            <div id="standalone-success-card" class="hidden bg-white p-10 rounded-[2rem] border border-slate-200 shadow-2xl shadow-slate-200/50 text-center space-y-6 animate-slide-up">
+                <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner border-4 border-white">
+                    <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-2xl font-black text-slate-900 tracking-tight" id="i18n-success-title">¡Gracias por sus Comentarios!</h3>
+                    <p class="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed" id="i18n-success-msg">Su encuesta ha sido registrada correctamente. Sus valiosas observaciones nos ayudan a seguir mejorando nuestra atención.</p>
+                </div>
+                <div class="pt-6 border-t border-slate-100">
+                    <button onclick="resetPublicSurveyForm()" class="bg-slate-50 hover:bg-brand-50 text-brand-700 border border-slate-200 hover:border-brand-200 font-bold px-8 py-3 rounded-xl text-sm transition-all shadow-sm active:scale-95" id="i18n-btn-new">
+                        Registrar Nueva Encuesta
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: DETALLE Y CAMBIO DE ESTADO DE QUEJA -->
+    <div id="survey-detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 transition-opacity">
+        <div class="bg-white rounded-[2rem] shadow-2xl border border-slate-200 max-w-md w-full p-6 relative animate-slide-up">
+            <button onclick="closeModal('survey-detail-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-2 rounded-xl hover:bg-slate-100 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div id="survey-detail-content">
+                <!-- Dynamic Content via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMAR ELIMINAR -->
+    <div id="delete-confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 transition-opacity">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-center space-y-5 animate-slide-up">
+            <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto shadow-inner border-4 border-white">
+                <i data-lucide="trash-2" class="w-8 h-8"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-900 tracking-tight">¿Eliminar encuesta?</h3>
+                <p class="text-sm text-slate-500 mt-1.5">Esta acción es permanente y actualizará los KPIs del dashboard inmediatamente.</p>
+            </div>
+            <div class="flex justify-center gap-3 pt-4 border-t border-slate-100">
+                <button onclick="closeModal('delete-confirm-modal')" class="px-5 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-bold hover:bg-slate-50 transition-colors">Cancelar</button>
+                <button id="confirm-delete-btn" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-rose-600/30 transition-all active:scale-95">Sí, Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ENVIAR KPIS POR CORREO -->
+    <div id="email-kpi-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 transition-opacity">
+        <div class="bg-white rounded-[2rem] shadow-2xl border border-slate-200 max-w-md w-full p-6 relative animate-slide-up">
+            <button onclick="closeModal('email-kpi-modal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-2 rounded-xl hover:bg-slate-100 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-5 border-b border-slate-100 pb-4">
+                <div class="p-3 bg-brand-100 text-brand-600 rounded-2xl shadow-inner">
+                    <i data-lucide="mail" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 tracking-tight">Reporte por Correo</h3>
+                    <p class="text-xs text-slate-500">Enviar resumen ejecutivo de indicadores</p>
+                </div>
+            </div>
+
+            <form onsubmit="sendKPIsEmail(event)" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Correo del Destinatario *</label>
+                    <input type="email" id="email-recipient" required placeholder="direccion@hospital.com" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Vista Previa del Mensaje</label>
+                    <textarea id="email-body-preview" rows="8" readonly class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 outline-none resize-none custom-scrollbar"></textarea>
+                </div>
+
+                <div class="flex justify-between items-center pt-2">
+                    <button type="button" onclick="copyKPISummary()" class="text-xs text-brand-600 font-bold hover:text-brand-800 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-brand-50 transition-colors">
+                        <i data-lucide="copy" class="w-4 h-4"></i> Copiar
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal('email-kpi-modal')" class="px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-lg shadow-brand-500/30 transition-all flex items-center gap-1.5 active:scale-95">
+                            <i data-lucide="send" class="w-4 h-4"></i> Abrir Correo
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Box -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl z-50 flex items-center gap-3 transform transition-all duration-300 translate-y-24 opacity-0 text-sm font-semibold border border-slate-700">
+        <div class="p-1 bg-white/10 rounded-full"><i data-lucide="info" id="toast-icon" class="w-4 h-4 text-brand-400"></i></div>
+        <span id="toast-message">Notificación</span>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, getDocs, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Firebase variables
+        window.db = null;
+        window.auth = null;
+        window.appId = typeof __app_id !== 'undefined' ? __app_id : 'medsat-analytics-default';
+        window.userId = null;
+        window.firebaseInitialized = false;
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config !== 'undefined') {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    window.db = getFirestore(app);
+                    window.auth = getAuth(app);
+                    
+                    // Auth
+                    let userCredential;
+                    if (typeof __initial_auth_token !== 'undefined') {
+                        userCredential = await signInWithCustomToken(window.auth, __initial_auth_token);
+                    } else {
+                        userCredential = await signInAnonymously(window.auth);
+                    }
+                    
+                    window.userId = userCredential.user.uid;
+                    window.firebaseInitialized = true;
+                    
+                    // Setup listeners
+                    setupCloudListeners();
+                } else {
+                    console.warn("Firebase config not found. Running in local-only mode.");
+                }
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+                showToast("No se pudo conectar a la nube. Modo local activo.", "warning");
+            }
+        }
+
+        // Initialize Firebase on load
+        window.addEventListener('load', initFirebase);
+        
+        // Export Firebase functions for global access
+        window.saveToCloud = async function(data, type) {
+            if (!window.firebaseInitialized || !window.userId) return false;
+            
+            try {
+                if (type === 'surveys') {
+                    // Save the entire surveys array as a single document for simplicity in this app structure
+                    // In a massive app, you'd save individual documents in a subcollection
+                    const docRef = doc(window.db, 'artifacts', window.appId, 'users', window.userId, 'appData', 'surveysList');
+                    await setDoc(docRef, { data: data });
+                } else if (type === 'settings') {
+                    const docRef = doc(window.db, 'artifacts', window.appId, 'users', window.userId, 'appData', 'settings');
+                    await setDoc(docRef, { hospitalDischarges: data });
+                }
+                return true;
+            } catch (error) {
+                console.error("Error saving to cloud:", error);
+                return false;
+            }
+        };
+
+        function setupCloudListeners() {
+            if (!window.firebaseInitialized || !window.userId) return;
+
+            // Listen for changes in Surveys
+            const surveysRef = doc(window.db, 'artifacts', window.appId, 'users', window.userId, 'appData', 'surveysList');
+            onSnapshot(surveysRef, (docSnap) => {
+                if (docSnap.exists() && !window.isSavingLocal) {
+                    const cloudData = docSnap.data().data;
+                    if (cloudData && Array.isArray(cloudData)) {
+                        window.surveys = cloudData;
+                        // Update UI without triggering another cloud save
+                        window.updateUIAfterLoad();
+                    }
+                }
+            }, (error) => {
+                console.error("Error listening to surveys:", error);
+            });
+
+            // Listen for changes in Settings
+            const settingsRef = doc(window.db, 'artifacts', window.appId, 'users', window.userId, 'appData', 'settings');
+            onSnapshot(settingsRef, (docSnap) => {
+                if (docSnap.exists() && !window.isSavingLocal) {
+                    const cloudData = docSnap.data();
+                    if (cloudData && cloudData.hospitalDischarges) {
+                        window.hospitalDischarges = cloudData.hospitalDischarges;
+                        const inp = document.getElementById('discharges-input');
+                        if (inp) inp.value = window.hospitalDischarges;
+                        if (window.currentTab === 'dashboard') window.renderDashboard();
+                    }
+                }
+            }, (error) => {
+                console.error("Error listening to settings:", error);
+            });
+        }
+    </script>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const STORAGE_KEY = 'medsat_surveys_data_v4';
+        const DISCHARGES_KEY = 'medsat_hospital_discharges_v2';
+
+        const _currDate = new Date();
+        const _currY = _currDate.getFullYear();
+        const _currM = String(_currDate.getMonth() + 1).padStart(2, '0');
+        const _currPrefix = `${_currY}-${_currM}`;
+
+        const DEMO_SURVEYS = [
+            {
+                id: 'SURV-101',
+                patientName: 'María García',
+                date: `${_currPrefix}-28`,
+                roomFile: 'Hab. 204',
+                age: '45',
+                department: 'Hospitalización',
+                doctorName: 'Dr. Alejandro Silva',
+                serviceRating: 5,
+                doctorRating: 5,
+                nursingRating: 5,
+                cleaningRating: 5,
+                waitRating: 4,
+                wouldRecommend: 'Definitivamente Sí',
+                isComplaint: false,
+                complaintStatus: 'ninguna',
+                comments: 'Excelente trato recibido por el doctor y todo el personal de enfermería durante mi recuperación. Las instalaciones están impecables.',
+                staffMentioned: { name: 'Enfr. Laura', type: 'elogio' }
+            },
+            {
+                id: 'SURV-102',
+                patientName: 'Roberto Mendoza',
+                date: `${_currPrefix}-27`,
+                roomFile: 'EXP-8821',
+                age: '38',
+                department: 'Urgencias',
+                doctorName: 'Dra. Patricia Gómez',
+                serviceRating: 2,
+                doctorRating: 4,
+                nursingRating: 2,
+                cleaningRating: 3,
+                waitRating: 1,
+                wouldRecommend: 'Tal vez',
+                isComplaint: true,
+                complaintStatus: 'pendiente',
+                comments: 'Demasiada espera en la recepción de urgencias. El médico nos atendió muy bien pero el ingreso a piso demoró más de 2 horas sin información.',
+                staffMentioned: null
+            },
+            {
+                id: 'SURV-103',
+                patientName: 'Carlos López',
+                date: `${_currPrefix}-26`,
+                roomFile: 'Consulta 12',
+                age: '52',
+                department: 'Consulta Externa',
+                doctorName: 'Dr. Fernando Martínez',
+                serviceRating: 5,
+                doctorRating: 5,
+                nursingRating: 5,
+                cleaningRating: 4,
+                waitRating: 5,
+                wouldRecommend: 'Definitivamente Sí',
+                isComplaint: false,
+                complaintStatus: 'ninguna',
+                comments: 'Atención impecable en recepción. El doctor explicó con mucho detalle todo mi diagnóstico y el tratamiento a seguir.',
+                staffMentioned: { name: 'Lic. Pedro (Recepción)', type: 'elogio' }
+            },
+            {
+                id: 'SURV-104',
+                patientName: 'Ana Sofía Ruiz',
+                date: `${_currPrefix}-25`,
+                roomFile: 'Hab. 305',
+                age: '29',
+                department: 'Pediatría',
+                doctorName: 'Dra. Sofía Castro',
+                serviceRating: 1,
+                doctorRating: 2,
+                nursingRating: 2,
+                cleaningRating: 1,
+                waitRating: 1,
+                wouldRecommend: 'No lo recomendaría',
+                isComplaint: true,
+                complaintStatus: 'resuelta',
+                comments: 'Falta de higiene en el baño del cuarto, la comida llegó fría y hubo un retraso constante en la entrega de medicamentos de mi hijo.',
+                staffMentioned: { name: 'Área de Nutrición', type: 'queja' }
+            },
+            {
+                id: 'SURV-105',
+                patientName: 'Jorge Ramírez',
+                date: `${_currPrefix}-24`,
+                roomFile: 'EXP-9012',
+                age: '61',
+                department: 'Radiología',
+                doctorName: 'Dr. Héctor Torres',
+                serviceRating: 4,
+                doctorRating: 5,
+                nursingRating: 4,
+                cleaningRating: 5,
+                waitRating: 4,
+                wouldRecommend: 'Definitivamente Sí',
+                isComplaint: false,
+                complaintStatus: 'ninguna',
+                comments: 'Muy atentos en el área de tomografía, todo el procedimiento fue ágil y el personal me hizo sentir cómodo.',
+                staffMentioned: { name: 'Enfr. Laura', type: 'elogio' }
+            }
+        ];
+
+        let surveys = [];
+        let hospitalDischarges = 180;
+        let currentTab = 'dashboard';
+        let satisfactionChartObj = null;
+        let departmentChartObj = null;
+        let surveyToDeleteId = null;
+        let currentLang = 'es';
+
+        const SURVEY_I18N = {
+            es: {
+                title: "Encuesta de Satisfacción del Paciente",
+                subtitle: "Ayúdenos a mejorar evaluando su experiencia, el servicio médico y nuestras instalaciones.",
+                secGeneral: 'Datos Generales',
+                lblDate: "Fecha de Alta / Atención *",
+                lblName: 'Nombre del Paciente <span class="text-slate-400 font-normal ml-1">(Opcional)</span>',
+                phName: "Anónimo o Nombre completo",
+                lblRoom: "Habitación / Exp.",
+                phRoom: "Ej: Hab. 302",
+                lblAge: "Edad",
+                phAge: "Ej: 42",
+                lblDept: "Servicio / Área *",
+                deptOpts: ["Seleccione área...", "Urgencias", "Consulta Externa", "Hospitalización", "Pediatría", "Laboratorio", "Radiología", "Concierge / Atención"],
+                lblDoctor: "Médico Tratante",
+                phDoctor: "Ej: Dr. Fernando Martínez",
+                secEval: 'Evaluación del Servicio',
+                lblService: '<i data-lucide="heart-handshake" class="w-4 h-4 text-brand-500"></i> Servicio General *',
+                servOpts: ["5 ★★★★★ (Excelente)", "4 ★★★★☆ (Bueno)", "3 ★★★☆☆ (Regular)", "2 ★★☆☆☆ (Malo / Queja)", "1 ★☆☆☆☆ (Pésimo)"],
+                lblDocRating: '<i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Atención del Médico *',
+                docOpts: ["5 ★★★★★ (Excelente)", "4 ★★★★☆ (Bueno)", "3 ★★★☆☆ (Regular)", "2 ★★☆☆☆ (Malo)", "1 ★☆☆☆☆ (Pésimo)"],
+                lblNurseRating: '<i data-lucide="activity" class="w-4 h-4 text-blue-500"></i> Atención de Enfermería',
+                nurseOpts: ["5 ★★★★★ (Excelente)", "4 ★★★★☆ (Bueno)", "3 ★★★☆☆ (Regular)", "2 ★★☆☆☆ (Malo)", "1 ★☆☆☆☆ (Pésimo)"],
+                lblCleanRating: '<i data-lucide="sparkles" class="w-4 h-4 text-purple-500"></i> Limpieza e Instalaciones',
+                cleanOpts: ["5 ★★★★★ (Excelente)", "4 ★★★★☆ (Bueno)", "3 ★★★☆☆ (Regular)", "2 ★★☆☆☆ (Malo)", "1 ★☆☆☆☆ (Pésimo)"],
+                lblWaitRating: '<i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Tiempo de Espera',
+                waitOpts: ["5 ★★★★★ (Rápido y ágil)", "4 ★★★★☆ (Aceptable)", "3 ★★★☆☆ (Normal)", "2 ★★☆☆☆ (Lento)", "1 ★☆☆☆☆ (Demasiada demora)"],
+                lblRecommend: '<i data-lucide="thumbs-up" class="w-4 h-4 text-emerald-500"></i> ¿Nos Recomendaría?',
+                recOpts: ["Definitivamente Sí", "Tal vez", "No lo recomendaría"],
+                lblHasStaff: '<div class="p-1.5 bg-brand-100 text-brand-600 rounded-lg"><i data-lucide="award" class="w-4 h-4"></i></div> ¿Desea mencionar a alguien del personal?',
+                lblStaffName: "Nombre o Cargo",
+                phStaffName: "Ej: Enfr. Laura, Lic. Pedro",
+                lblStaffType: "Tipo de Mención",
+                stypeOpts: ["Mención Positiva / Felicitación", "Observación / Reporte de Atención"],
+                lblComments: "Comentarios o Sugerencias *",
+                phComments: "Escriba aquí sus observaciones detalladas...",
+                btnSubmit: "Enviar Encuesta",
+                successTitle: "¡Gracias por sus Comentarios!",
+                successMsg: "Su encuesta ha sido registrada correctamente. Sus valiosas observaciones nos ayudan a seguir mejorando nuestra atención.",
+                btnNew: "Registrar Nueva Encuesta"
+            },
+            en: {
+                title: "Patient Satisfaction Survey",
+                subtitle: "Help us improve by evaluating your experience, medical service, and our facilities.",
+                secGeneral: 'General Information',
+                lblDate: "Care / Discharge Date *",
+                lblName: 'Patient Name <span class="text-slate-400 font-normal ml-1">(Optional)</span>',
+                phName: "Anonymous or Full Name",
+                lblRoom: "Room / Med Rec #",
+                phRoom: "E.g. Room 302",
+                lblAge: "Age",
+                phAge: "E.g. 42",
+                lblDept: "Service / Department *",
+                deptOpts: ["Select area...", "Emergency", "Outpatient", "Hospitalization", "Pediatrics", "Laboratory", "Radiology", "Concierge / Guest Relations"],
+                lblDoctor: "Attending Physician",
+                phDoctor: "E.g. Dr. Fernando Martínez",
+                secEval: 'Service Evaluation',
+                lblService: '<i data-lucide="heart-handshake" class="w-4 h-4 text-brand-500"></i> General Service *',
+                servOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor / Complaint)", "1 ★☆☆☆☆ (Terrible)"],
+                lblDocRating: '<i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Doctor\'s Care *',
+                docOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
+                lblNurseRating: '<i data-lucide="activity" class="w-4 h-4 text-blue-500"></i> Nursing Care',
+                nurseOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
+                lblCleanRating: '<i data-lucide="sparkles" class="w-4 h-4 text-purple-500"></i> Cleanliness / Facilities',
+                cleanOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
+                lblWaitRating: '<i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Wait Time',
+                waitOpts: ["5 ★★★★★ (Fast & Prompt)", "4 ★★★★☆ (Acceptable)", "3 ★★★☆☆ (Normal)", "2 ★★☆☆☆ (Slow)", "1 ★☆☆☆☆ (Excessive Delay)"],
+                lblRecommend: '<i data-lucide="thumbs-up" class="w-4 h-4 text-emerald-500"></i> Would you recommend us?',
+                recOpts: ["Definitely Yes", "Maybe", "Would not recommend"],
+                lblHasStaff: '<div class="p-1.5 bg-brand-100 text-brand-600 rounded-lg"><i data-lucide="award" class="w-4 h-4"></i></div> Would you like to mention a staff member?',
+                lblStaffName: "Staff Name or Title",
+                phStaffName: "E.g. Nurse Laura, Mr. Pedro",
+                lblStaffType: "Mention Type",
+                stypeOpts: ["Positive Mention / Praise", "Observation / Service Report"],
+                lblComments: "Comments or Suggestions *",
+                phComments: "Please write your detailed observations here...",
+                btnSubmit: "Submit Survey",
+                successTitle: "Thank You for Your Feedback!",
+                successMsg: "Your survey has been registered successfully. Your valuable feedback helps us continue to improve our care.",
+                btnNew: "Submit Another Survey"
+            }
+        };
+
+        // Expose variables needed by the Firebase module module
+        window.surveys = surveys;
+        window.hospitalDischarges = hospitalDischarges;
+        window.currentTab = currentTab;
+        window.isSavingLocal = false; // Flag to prevent circular updates
+        
+        window.updateUIAfterLoad = function() {
+            // Re-assign local vars from globals in case cloud updated them
+            surveys = window.surveys;
+            hospitalDischarges = window.hospitalDischarges;
+            
+            // Save to local storage for offline use
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(surveys));
+            localStorage.setItem(DISCHARGES_KEY, hospitalDischarges.toString());
+            
+            updateBadges();
+            if (currentTab === 'dashboard') renderDashboard();
+            else if (currentTab === 'surveys') applyFilters();
+            else if (currentTab === 'staff') renderStaffGrid();
+        };
+
+        function setDefaultMonthFilter() {
+            const filterInput = document.getElementById('kpi-month-filter');
+            if (filterInput && !filterInput.value) {
+                filterInput.value = _currPrefix;
+            }
+        }
+
+        function loadData() {
+            setDefaultMonthFilter();
+
+            const rawSurveys = localStorage.getItem(STORAGE_KEY);
+            if (rawSurveys) {
+                try {
+                    surveys = JSON.parse(rawSurveys);
+                } catch(e) {
+                    surveys = [...DEMO_SURVEYS];
+                }
+            } else {
+                surveys = [...DEMO_SURVEYS];
+                saveSurveys();
+            }
+
+            const rawDischarges = localStorage.getItem(DISCHARGES_KEY);
+            if (rawDischarges) {
+                hospitalDischarges = parseInt(rawDischarges) || 180;
+                window.hospitalDischarges = hospitalDischarges;
+            }
+            const inp = document.getElementById('discharges-input');
+            if (inp) inp.value = hospitalDischarges;
+        }
+
+        async function saveSurveys() {
+            window.isSavingLocal = true;
+            
+            // Sync globals
+            window.surveys = surveys;
+            window.hospitalDischarges = hospitalDischarges;
+            
+            // Save locally
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(surveys));
+            localStorage.setItem(DISCHARGES_KEY, hospitalDischarges.toString());
+            
+            // Try saving to cloud
+            if (typeof window.saveToCloud === 'function' && navigator.onLine) {
+                // Save asynchronously without blocking UI
+                window.saveToCloud(surveys, 'surveys').catch(e => console.error("Cloud save failed", e));
+                window.saveToCloud(hospitalDischarges, 'settings').catch(e => console.error("Cloud settings save failed", e));
+            }
+            
+            updateBadges();
+            if (currentTab === 'dashboard') renderDashboard();
+            else if (currentTab === 'surveys') applyFilters();
+            else if (currentTab === 'staff') renderStaffGrid();
+            
+            setTimeout(() => { window.isSavingLocal = false; }, 500);
+        }
+
+        function updateDischarges(val) {
+            hospitalDischarges = Math.max(1, parseInt(val) || 1);
+            saveSurveys();
+        }
+
+        function resetToDemoData() {
+            surveys = [...DEMO_SURVEYS];
+            window.surveys = surveys;
+            hospitalDischarges = 180;
+            window.hospitalDischarges = hospitalDischarges;
+            
+            const inp = document.getElementById('discharges-input');
+            if (inp) inp.value = 180;
+            saveSurveys();
+            showToast("Datos demo restablecidos exitosamente.", "success");
+        }
+
+        function setSurveyLanguage(lang) {
+            currentLang = lang;
+            const t = SURVEY_I18N[lang];
+            if (!t) return;
+
+            const btnEs = document.getElementById('lang-btn-es');
+            const btnEn = document.getElementById('lang-btn-en');
+            if (btnEs && btnEn) {
+                if (lang === 'es') {
+                    btnEs.className = "px-3 py-1.5 rounded-lg transition-all bg-white text-brand-800 shadow-sm";
+                    btnEn.className = "px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10";
+                } else {
+                    btnEn.className = "px-3 py-1.5 rounded-lg transition-all bg-white text-brand-800 shadow-sm";
+                    btnEs.className = "px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10";
+                }
+            }
+
+            document.getElementById('i18n-survey-title').textContent = t.title;
+            document.getElementById('i18n-survey-subtitle').textContent = t.subtitle;
+            document.getElementById('i18n-sec-general').textContent = t.secGeneral;
+            document.getElementById('i18n-lbl-date').textContent = t.lblDate;
+            document.getElementById('i18n-lbl-name').innerHTML = t.lblName;
+            document.getElementById('public-patient-name').placeholder = t.phName;
+            document.getElementById('i18n-lbl-room').textContent = t.lblRoom;
+            document.getElementById('public-room-file').placeholder = t.phRoom;
+            document.getElementById('i18n-lbl-age').textContent = t.lblAge;
+            document.getElementById('public-patient-age').placeholder = t.phAge;
+            document.getElementById('i18n-lbl-dept').textContent = t.lblDept;
+
+            for (let i = 0; i < t.deptOpts.length; i++) {
+                const opt = document.getElementById(`opt-dept-${i}`);
+                if (opt) opt.textContent = t.deptOpts[i];
+            }
+
+            document.getElementById('i18n-lbl-doctor').textContent = t.lblDoctor;
+            document.getElementById('public-doctor-name').placeholder = t.phDoctor;
+            document.getElementById('i18n-sec-eval').textContent = t.secEval;
+            document.getElementById('i18n-lbl-service').innerHTML = t.lblService;
+
+            for (let i = 1; i <= 5; i++) {
+                const optS = document.getElementById(`opt-serv-${i}`);
+                if (optS) optS.textContent = t.servOpts[5 - i];
+                const optD = document.getElementById(`opt-doc-${i}`);
+                if (optD) optD.textContent = t.docOpts[5 - i];
+                const optN = document.getElementById(`opt-nurse-${i}`);
+                if (optN) optN.textContent = t.nurseOpts[5 - i];
+                const optC = document.getElementById(`opt-clean-${i}`);
+                if (optC) optC.textContent = t.cleanOpts[5 - i];
+                const optW = document.getElementById(`opt-wait-${i}`);
+                if (optW) optW.textContent = t.waitOpts[5 - i];
+            }
+
+            document.getElementById('i18n-lbl-doc-rating').innerHTML = t.lblDocRating;
+            document.getElementById('i18n-lbl-nurse-rating').innerHTML = t.lblNurseRating;
+            document.getElementById('i18n-lbl-clean-rating').innerHTML = t.lblCleanRating;
+            document.getElementById('i18n-lbl-wait-rating').innerHTML = t.lblWaitRating;
+            document.getElementById('i18n-lbl-recommend').innerHTML = t.lblRecommend;
+
+            for (let i = 1; i <= 3; i++) {
+                const optR = document.getElementById(`opt-rec-${i}`);
+                if (optR) optR.textContent = t.recOpts[i - 1];
+            }
+
+            document.getElementById('i18n-lbl-has-staff').innerHTML = t.lblHasStaff;
+            document.getElementById('i18n-lbl-staff-name').textContent = t.lblStaffName;
+            document.getElementById('public-staff-name').placeholder = t.phStaffName;
+            document.getElementById('i18n-lbl-staff-type').textContent = t.lblStaffType;
+
+            const optSt1 = document.getElementById('opt-stype-1');
+            if (optSt1) optSt1.textContent = t.stypeOpts[0];
+            const optSt2 = document.getElementById('opt-stype-2');
+            if (optSt2) optSt2.textContent = t.stypeOpts[1];
+
+            document.getElementById('i18n-lbl-comments').textContent = t.lblComments;
+            document.getElementById('public-comments').placeholder = t.phComments;
+            document.getElementById('i18n-btn-submit').textContent = t.btnSubmit;
+
+            document.getElementById('i18n-success-title').textContent = t.successTitle;
+            document.getElementById('i18n-success-msg').textContent = t.successMsg;
+            document.getElementById('i18n-btn-new').textContent = t.btnNew;
+
+            lucide.createIcons();
+        }
+
+        function showOnlyPublicSurvey() {
+            document.getElementById('main-header')?.classList.add('hidden');
+            document.getElementById('mob-admin-nav')?.classList.add('hidden');
+
+            document.getElementById('view-dashboard')?.classList.add('hidden');
+            document.getElementById('view-surveys')?.classList.add('hidden');
+            document.getElementById('view-staff')?.classList.add('hidden');
+            document.getElementById('view-public-survey')?.classList.remove('hidden');
+
+            setDefaultFormDate();
+        }
+
+        function showAdminView() {
+            window.currentTab = currentTab;
+            document.getElementById('main-header')?.classList.remove('hidden');
+            document.getElementById('admin-nav')?.classList.remove('hidden');
+            document.getElementById('mob-admin-nav')?.classList.remove('hidden');
+            document.getElementById('admin-actions')?.classList.remove('hidden');
+            document.getElementById('public-survey-badge')?.classList.add('hidden');
+            document.getElementById('header-subtitle').textContent = "Gestión Hospitalaria de Encuestas y Menciones";
+
+            document.getElementById('view-public-survey')?.classList.add('hidden');
+            switchTab(currentTab || 'dashboard');
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            window.currentTab = currentTab;
+            ['dashboard', 'surveys', 'staff'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const mobBtn = document.getElementById(`mob-tab-${t}`);
+                const section = document.getElementById(`view-${t}`);
+
+                if (t === tab) {
+                    btn?.classList.add('bg-white', 'text-brand-600', 'shadow-sm', 'font-bold', 'border-slate-200/50');
+                    btn?.classList.remove('text-slate-600', 'hover:bg-slate-200/50');
+                    
+                    mobBtn?.classList.add('text-brand-600', 'font-bold', 'bg-brand-50');
+                    mobBtn?.classList.remove('text-slate-600');
+                    
+                    section?.classList.remove('hidden');
+                } else {
+                    btn?.classList.remove('bg-white', 'text-brand-600', 'shadow-sm', 'font-bold', 'border-slate-200/50');
+                    btn?.classList.add('text-slate-600', 'hover:bg-slate-200/50');
+                    
+                    mobBtn?.classList.remove('text-brand-600', 'font-bold', 'bg-brand-50');
+                    mobBtn?.classList.add('text-slate-600');
+                    
+                    section?.classList.add('hidden');
+                }
+            });
+
+            if (tab === 'dashboard') renderDashboard();
+            else if (tab === 'surveys') applyFilters();
+            else if (tab === 'staff') renderStaffGrid();
+            
+            updateBadges();
+            lucide.createIcons();
+        }
+
+        function updateBadges() {
+            const badge = document.getElementById('total-surveys-badge');
+            if (badge) badge.textContent = surveys.length.toString();
+        }
+
+        function clearMonthFilter() {
+            const filterInput = document.getElementById('kpi-month-filter');
+            if (filterInput) filterInput.value = '';
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const monthFilter = document.getElementById('kpi-month-filter')?.value;
+            let list = [...surveys];
+
+            if (monthFilter) {
+                list = list.filter(s => s.date && s.date.startsWith(monthFilter));
+            }
+
+            const total = list.length;
+            const totalServiceScore = list.reduce((acc, s) => acc + (s.serviceRating || 5), 0);
+            const totalDoctorScore = list.reduce((acc, s) => acc + (s.doctorRating || 5), 0);
+
+            const avgService = total > 0 ? (totalServiceScore / total).toFixed(1) : '0.0';
+            const avgDoctor = total > 0 ? (totalDoctorScore / total).toFixed(1) : '0.0';
+
+            const complaints = list.filter(s => s.isComplaint || s.serviceRating <= 2);
+            const totalComplaints = complaints.length;
+            const complaintRate = total > 0 ? ((totalComplaints / total) * 100).toFixed(0) : '0';
+
+            const resolvedComplaints = complaints.filter(s => s.complaintStatus === 'resuelta').length;
+            const resolvedPct = totalComplaints > 0 ? ((resolvedComplaints / totalComplaints) * 100).toFixed(0) : '100';
+
+            const complaintsPerDischarge = ((totalComplaints / hospitalDischarges) * 100).toFixed(1);
+
+            const satisfied = list.filter(s => (s.serviceRating || 5) >= 4).length;
+            const satisfactionRate = total > 0 ? ((satisfied / total) * 100).toFixed(0) : '0';
+
+            const staffMentionsCount = list.filter(s => s.staffMentioned && s.staffMentioned.name).length;
+
+            document.getElementById('kpi-service-score').textContent = avgService;
+            document.getElementById('kpi-doctor-score').textContent = avgDoctor;
+            document.getElementById('kpi-total-complaints').textContent = totalComplaints.toString();
+            document.getElementById('kpi-complaint-rate').textContent = `${complaintRate}% del total`;
+            document.getElementById('kpi-resolved-pct').textContent = `${resolvedPct}%`;
+            document.getElementById('kpi-resolved-count').textContent = `(${resolvedComplaints}/${totalComplaints})`;
+            document.getElementById('kpi-complaints-per-discharge').textContent = `${complaintsPerDischarge}%`;
+            document.getElementById('kpi-discharges-sub').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> s/ ${hospitalDischarges} egresos`;
+
+            document.getElementById('kpi-total-surveys').textContent = total.toString();
+            document.getElementById('kpi-satisfaction-rate').textContent = `${satisfactionRate}%`;
+            document.getElementById('kpi-staff-mentions').textContent = staffMentionsCount.toString();
+
+            renderSatisfactionChart(list);
+            renderDepartmentChart(list);
+            renderTopPraisedStaff(list);
+            renderCriticalComplaintsList(list);
+        }
+
+        function renderSatisfactionChart(list) {
+            const ctx = document.getElementById('satisfactionChart')?.getContext('2d');
+            if (!ctx) return;
+
+            const counts = [0, 0, 0, 0, 0];
+            list.forEach(s => {
+                const r = Math.min(5, Math.max(1, s.serviceRating || 5));
+                counts[r - 1]++;
+            });
+
+            if (satisfactionChartObj) satisfactionChartObj.destroy();
+
+            satisfactionChartObj = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['1 Estrella', '2 Estrellas', '3 Estrellas', '4 Estrellas', '5 Estrellas'],
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: ['#e11d48', '#f59e0b', '#fcd34d', '#38bdf8', '#10b981'],
+                        borderWidth: 3,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15, font: { family: 'Inter', size: 11, weight: '600' } } },
+                        tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', titleFont: { family: 'Inter' }, bodyFont: { family: 'Inter' }, padding: 10, cornerRadius: 8 }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        function renderDepartmentChart(list) {
+            const ctx = document.getElementById('departmentChart')?.getContext('2d');
+            if (!ctx) return;
+
+            const depts = ['Urgencias', 'Consulta Externa', 'Hospitalización', 'Pediatría', 'Laboratorio', 'Radiología', 'Concierge / Atención'];
+            const satisfiedData = depts.map(d => list.filter(s => s.department === d && (s.serviceRating || 5) >= 4).length);
+            const complaintData = depts.map(d => list.filter(s => s.department === d && ((s.serviceRating || 5) <= 2 || s.isComplaint)).length);
+
+            if (departmentChartObj) departmentChartObj.destroy();
+
+            departmentChartObj = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: depts.map(d => d.replace(' / ', '\n')), // Shorten labels
+                    datasets: [
+                        { label: 'Satisfechas (4-5★)', data: satisfiedData, backgroundColor: '#0ea5e9', borderRadius: 4, barPercentage: 0.7 },
+                        { label: 'Quejas (1-2★)', data: complaintData, backgroundColor: '#f43f5e', borderRadius: 4, barPercentage: 0.7 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { font: { family: 'Inter', size: 10, weight: '500' } }, grid: { display: false } },
+                        y: { ticks: { precision: 0, font: { family: 'Inter', size: 10 } }, beginAtZero: true, border: {display: false}, grid: { color: '#f1f5f9' } }
+                    },
+                    plugins: { 
+                        legend: { position: 'top', labels: { font: { family: 'Inter', size: 11, weight: '600' }, usePointStyle: true, boxWidth: 8 } },
+                        tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', titleFont: { family: 'Inter' }, bodyFont: { family: 'Inter' }, padding: 10, cornerRadius: 8 }
+                    },
+                    interaction: { mode: 'index', intersect: false }
+                }
+            });
+        }
+
+        function renderTopPraisedStaff(list) {
+            const container = document.getElementById('top-praised-staff-list');
+            if (!container) return;
+
+            const counts = {};
+            list.forEach(s => {
+                if (s.staffMentioned && s.staffMentioned.type === 'elogio' && s.staffMentioned.name) {
+                    const name = s.staffMentioned.name.trim();
+                    counts[name] = (counts[name] || 0) + 1;
+                }
+            });
+
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<div class="h-full flex flex-col items-center justify-center py-8 text-slate-400 opacity-50"><i data-lucide="award" class="w-8 h-8 mb-2"></i><p class="text-xs italic">No hay menciones registradas aún.</p></div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = sorted.map(([name, count]) => `
+                <div class="flex items-center justify-between p-3 bg-white border border-slate-200 hover:border-amber-200 shadow-sm rounded-xl transition-colors">
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2 bg-gradient-to-br from-amber-100 to-amber-200 text-amber-700 rounded-lg font-bold text-xs shadow-inner">
+                            <i data-lucide="award" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-800">${escapeHtml(name)}</p>
+                            <p class="text-[10px] font-medium text-slate-400 uppercase tracking-wide mt-0.5">Personal reconocido</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-black bg-amber-50 text-amber-700 px-3 py-1.5 rounded-lg border border-amber-200 shadow-sm">
+                        ${count} <span class="font-semibold text-[10px] ml-0.5 uppercase">${count === 1 ? 'vez' : 'veces'}</span>
+                    </span>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderCriticalComplaintsList(list) {
+            const container = document.getElementById('critical-feedback-list');
+            if (!container) return;
+
+            const complaintsList = list.filter(s => s.isComplaint || s.serviceRating <= 2);
+
+            if (complaintsList.length === 0) {
+                container.innerHTML = `<div class="h-full flex flex-col items-center justify-center py-8 text-slate-400 opacity-50"><i data-lucide="check-circle" class="w-8 h-8 mb-2"></i><p class="text-xs italic">Sin quejas en el período seleccionado.</p></div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = complaintsList.map(s => `
+                <div class="p-3.5 bg-white border ${s.complaintStatus === 'resuelta' ? 'border-slate-200 opacity-75' : 'border-rose-200 shadow-sm shadow-rose-100'} rounded-xl flex items-start justify-between gap-3 transition-all hover:shadow-md">
+                    <div class="space-y-1.5 flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(s.patientName || 'Anónimo')}</span>
+                            <span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">${escapeHtml(s.department)}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 line-clamp-2 italic leading-relaxed">"${escapeHtml(s.comments)}"</p>
+                        <p class="text-[10px] font-medium text-slate-400 flex items-center gap-1 mt-1">
+                            <i data-lucide="calendar" class="w-3 h-3"></i> ${formatDate(s.date)} 
+                            ${s.doctorName ? `<span class="mx-1">•</span> <i data-lucide="user" class="w-3 h-3"></i> ${escapeHtml(s.doctorName)}` : ''}
+                        </p>
+                    </div>
+                    <button onclick="toggleComplaintStatus('${s.id}')" class="shrink-0 px-3 py-1.5 text-[10px] font-bold rounded-lg border transition-all whitespace-nowrap active:scale-95 ${s.complaintStatus === 'resuelta' ? 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 shadow-sm'}">
+                        ${s.complaintStatus === 'resuelta' ? '✓ Cerrada' : 'Pendiente'}
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function applyFilters() {
+            const search = (document.getElementById('filter-search')?.value || '').toLowerCase();
+            const satFilter = document.getElementById('filter-satisfaction')?.value || 'all';
+            const deptFilter = document.getElementById('filter-department')?.value || 'all';
+            const statusFilter = document.getElementById('filter-status')?.value || 'all';
+
+            const filtered = surveys.filter(s => {
+                const textMatch = (s.patientName || '').toLowerCase().includes(search) ||
+                                  (s.comments || '').toLowerCase().includes(search) ||
+                                  (s.doctorName || '').toLowerCase().includes(search) ||
+                                  (s.staffMentioned?.name || '').toLowerCase().includes(search);
+
+                let satMatch = true;
+                const score = s.serviceRating || 5;
+                if (satFilter === 'good') satMatch = score >= 4;
+                else if (satFilter === 'neutral') satMatch = score === 3;
+                else if (satFilter === 'bad') satMatch = score <= 2 || s.isComplaint;
+
+                let deptMatch = deptFilter === 'all' || s.department === deptFilter;
+                let statusMatch = statusFilter === 'all' || (s.isComplaint && s.complaintStatus === statusFilter);
+
+                return textMatch && satMatch && deptMatch && statusMatch;
+            });
+
+            renderSurveysTable(filtered);
+        }
+
+        function renderSurveysTable(list) {
+            const tbody = document.getElementById('surveys-table-body');
+            const emptyState = document.getElementById('empty-surveys-state');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+            if (list.length === 0) {
+                emptyState?.classList.remove('hidden');
+                return;
+            } else {
+                emptyState?.classList.add('hidden');
+            }
+
+            list.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors group";
+
+                const isComplaint = s.isComplaint || s.serviceRating <= 2;
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-medium text-slate-500">${formatDate(s.date)}</td>
+                    <td class="py-3 px-4">
+                        <span class="font-bold text-slate-800 block">${escapeHtml(s.patientName || 'Anónimo')}</span>
+                        <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(s.roomFile || 'Sin Hab.')}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 bg-white border border-slate-200 text-slate-600 font-bold rounded-lg text-[10px] shadow-sm">${escapeHtml(s.department)}</span>
+                    </td>
+                    <td class="py-3 px-4 font-bold text-sm ${s.serviceRating >= 4 ? 'text-emerald-600' : s.serviceRating === 3 ? 'text-amber-500' : 'text-rose-600'}">
+                        ${s.serviceRating || 5} ★
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-slate-700 text-xs">
+                        ${escapeHtml(s.doctorName || 'N/A')}
+                        <span class="block text-[10px] text-slate-400 font-bold">${s.doctorRating || 5} ★ Evaluación</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        ${isComplaint ? `
+                            <button onclick="toggleComplaintStatus('${s.id}')" class="px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-colors ${s.complaintStatus === 'resuelta' ? 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 shadow-sm'}">
+                                ${s.complaintStatus === 'resuelta' ? '✓ Cerrada' : 'Pendiente'}
+                            </button>
+                        ` : '<span class="text-emerald-600 font-bold text-[11px] px-2 py-1 bg-emerald-50 rounded-lg">Satisfactoria</span>'}
+                    </td>
+                    <td class="py-3 px-4 text-xs font-semibold">
+                        ${s.staffMentioned && s.staffMentioned.name ? `
+                            <span class="flex items-center gap-1.5 ${s.staffMentioned.type === 'elogio' ? 'text-emerald-600' : 'text-rose-600'}">
+                                <i data-lucide="${s.staffMentioned.type === 'elogio' ? 'award' : 'alert-circle'}" class="w-3.5 h-3.5"></i>
+                                ${escapeHtml(s.staffMentioned.name)}
+                            </span>
+                        ` : '<span class="text-slate-300">-</span>'}
+                    </td>
+                    <td class="py-3 px-4 text-right space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onclick="viewSurveyDetail('${s.id}')" title="Ver Detalles" class="p-1.5 text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors border border-brand-100">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="confirmDeleteSurvey('${s.id}')" title="Eliminar Encuesta" class="p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors border border-rose-100">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        function renderStaffGrid() {
+            const grid = document.getElementById('staff-grid');
+            if (!grid) return;
+
+            const staffStats = {};
+            let totalPraises = 0;
+            let totalComplaints = 0;
+
+            surveys.forEach(s => {
+                if (s.staffMentioned && s.staffMentioned.name) {
+                    const name = s.staffMentioned.name.trim();
+                    if (!staffStats[name]) {
+                        staffStats[name] = { elogios: 0, quejas: 0 };
+                    }
+                    if (s.staffMentioned.type === 'elogio') {
+                        staffStats[name].elogios++;
+                        totalPraises++;
+                    } else {
+                        staffStats[name].quejas++;
+                        totalComplaints++;
+                    }
+                }
+            });
+
+            document.getElementById('staff-total-praises').textContent = totalPraises.toString();
+            document.getElementById('staff-total-complaints').textContent = totalComplaints.toString();
+
+            const entries = Object.entries(staffStats).sort((a,b) => (b[1].elogios - b[1].quejas) - (a[1].elogios - a[1].quejas));
+            
+            if (entries.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-slate-50 p-12 rounded-2xl border border-dashed border-slate-300 text-center flex flex-col items-center justify-center text-slate-400"><i data-lucide="users" class="w-10 h-10 mb-3 opacity-50"></i><p class="text-sm font-semibold">No hay registros de menciones de personal.</p></div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = entries.map(([name, stats]) => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all group">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 flex items-center justify-center font-black text-sm border border-brand-200 shadow-inner group-hover:scale-105 transition-transform">
+                            ${escapeHtml(name.substring(0, 2).toUpperCase())}
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-800 line-clamp-1" title="${escapeHtml(name)}">${escapeHtml(name)}</h4>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Staff Médico / Asist.</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100 text-center">
+                        <div class="bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100/50">
+                            <span class="text-[10px] text-emerald-600 font-bold uppercase tracking-wider block mb-0.5">Elogios</span>
+                            <span class="text-xl font-black text-emerald-700">${stats.elogios}</span>
+                        </div>
+                        <div class="bg-rose-50/50 p-2.5 rounded-xl border border-rose-100/50">
+                            <span class="text-[10px] text-rose-600 font-bold uppercase tracking-wider block mb-0.5">Obs.</span>
+                            <span class="text-xl font-black text-rose-700">${stats.quejas}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function togglePublicStaffFields() {
+            const chk = document.getElementById('public-has-staff');
+            const fields = document.getElementById('public-staff-fields');
+            if (chk && fields) {
+                if (chk.checked) fields.classList.remove('hidden');
+                else fields.classList.add('hidden');
+            }
+        }
+
+        function setDefaultFormDate() {
+            const dateInp = document.getElementById('public-date');
+            if (dateInp && !dateInp.value) {
+                dateInp.value = new Date().toISOString().split('T')[0];
+            }
+        }
+
+        function handlePublicSurveySubmit(e) {
+            e.preventDefault();
+
+            const patientName = document.getElementById('public-patient-name').value.trim() || 'Anónimo';
+            const date = document.getElementById('public-date').value;
+            const roomFile = document.getElementById('public-room-file').value.trim() || 'N/A';
+            const age = document.getElementById('public-patient-age').value.trim() || 'N/A';
+            const department = document.getElementById('public-department').value;
+            const doctorName = document.getElementById('public-doctor-name').value.trim() || 'No especificado';
+
+            const serviceRating = parseInt(document.getElementById('public-service-rating').value);
+            const doctorRating = parseInt(document.getElementById('public-doctor-rating').value);
+            const nursingRating = parseInt(document.getElementById('public-nursing-rating').value || serviceRating);
+            const cleaningRating = parseInt(document.getElementById('public-cleaning-rating').value || serviceRating);
+            const waitRating = parseInt(document.getElementById('public-wait-rating').value || serviceRating);
+            const wouldRecommend = document.getElementById('public-would-recommend').value;
+
+            const comments = document.getElementById('public-comments').value.trim();
+            const isComplaint = serviceRating <= 2 || doctorRating <= 2;
+
+            const hasStaff = document.getElementById('public-has-staff').checked;
+            let staffMentioned = null;
+
+            if (hasStaff) {
+                const sName = document.getElementById('public-staff-name').value.trim();
+                const sType = document.getElementById('public-staff-type').value;
+                if (sName) {
+                    staffMentioned = { name: sName, type: sType };
+                }
+            }
+
+            const newSurvey = {
+                id: 'SURV-' + Date.now(),
+                patientName,
+                date,
+                roomFile,
+                age,
+                department,
+                doctorName,
+                serviceRating,
+                doctorRating,
+                nursingRating,
+                cleaningRating,
+                waitRating,
+                wouldRecommend,
+                isComplaint,
+                complaintStatus: 'pendiente',
+                comments,
+                staffMentioned
+            };
+
+            surveys.unshift(newSurvey);
+            saveSurveys();
+
+            document.getElementById('standalone-form-container').classList.add('hidden');
+            document.getElementById('standalone-success-card').classList.remove('hidden');
+            
+            const localMsg = navigator.onLine ? "Encuesta guardada y sincronizada." : "Encuesta guardada sin conexión (Modo Local).";
+            showToast(localMsg, "success");
+        }
+
+        function resetPublicSurveyForm() {
+            document.getElementById('public-survey-form').reset();
+            document.getElementById('public-has-staff').checked = false;
+            togglePublicStaffFields();
+            setDefaultFormDate();
+            document.getElementById('standalone-form-container').classList.remove('hidden');
+            document.getElementById('standalone-success-card').classList.add('hidden');
+        }
+
+        function viewSurveyDetail(id) {
+            const s = surveys.find(item => item.id === id);
+            if (!s) return;
+
+            const container = document.getElementById('survey-detail-content');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-black text-brand-600 uppercase tracking-widest bg-brand-50 px-2 py-0.5 rounded-md border border-brand-100">${escapeHtml(s.id)}</span>
+                            <span class="text-[10px] font-bold text-slate-400 flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> ${formatDate(s.date)}</span>
+                        </div>
+                        <h3 class="text-xl font-black text-slate-900 tracking-tight mt-1">${escapeHtml(s.patientName || 'Anónimo')}</h3>
+                        <p class="text-xs font-semibold text-slate-500 mt-0.5"><i data-lucide="map-pin" class="w-3 h-3 inline-block -mt-0.5"></i> ${escapeHtml(s.department)}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <span class="text-slate-400 block text-[10px] font-bold uppercase tracking-wider mb-0.5">Médico Tratante</span>
+                            <span class="font-bold text-slate-800">${escapeHtml(s.doctorName || 'N/A')}</span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <span class="text-slate-400 block text-[10px] font-bold uppercase tracking-wider mb-0.5">Habitación / Exp.</span>
+                            <span class="font-bold text-slate-800">${escapeHtml(s.roomFile || 'N/A')}</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-sm">
+                        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                            <span class="text-slate-700 font-bold flex items-center gap-1.5"><i data-lucide="heart-handshake" class="w-4 h-4 text-brand-500"></i> Serv. General</span>
+                            <span class="font-black text-brand-600 text-base">${s.serviceRating} ★</span>
+                        </div>
+                        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                            <span class="text-slate-700 font-bold flex items-center gap-1.5"><i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Médica</span>
+                            <span class="font-black text-emerald-600 text-base">${s.doctorRating} ★</span>
+                        </div>
+                        <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
+                            <span>Enfermería:</span>
+                            <span class="font-bold">${s.nursingRating || '-'} ★</span>
+                        </div>
+                        <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
+                            <span>Limpieza:</span>
+                            <span class="font-bold">${s.cleaningRating || '-'} ★</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">Comentario del Paciente:</span>
+                        <p class="text-sm text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200 italic leading-relaxed shadow-inner">"${escapeHtml(s.comments)}"</p>
+                    </div>
+
+                    ${s.isComplaint ? `
+                        <div class="pt-4 border-t border-slate-100">
+                            <button onclick="toggleComplaintStatus('${s.id}')" class="w-full py-3 text-sm font-bold rounded-xl transition-all active:scale-95 flex justify-center items-center gap-2 ${s.complaintStatus === 'resuelta' ? 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200' : 'bg-rose-600 text-white shadow-lg shadow-rose-500/30 hover:bg-rose-700'}">
+                                ${s.complaintStatus === 'resuelta' ? '<i data-lucide="rotate-ccw" class="w-4 h-4"></i> Marcar como Pendiente' : '<i data-lucide="check" class="w-4 h-4"></i> Marcar Queja Resuelta'}
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            openModal('survey-detail-modal');
+            lucide.createIcons();
+        }
+
+        function toggleComplaintStatus(id) {
+            const survey = surveys.find(s => s.id === id);
+            if (survey) {
+                survey.complaintStatus = survey.complaintStatus === 'resuelta' ? 'pendiente' : 'resuelta';
+                saveSurveys();
+                showToast(`Estado actualizado: ${survey.complaintStatus.toUpperCase()}`, 'success');
+                closeModal('survey-detail-modal');
+            }
+        }
+
+        function confirmDeleteSurvey(id) {
+            surveyToDeleteId = id;
+            openModal('delete-confirm-modal');
+            const btn = document.getElementById('confirm-delete-btn');
+            if (btn) {
+                btn.onclick = function() {
+                    if (surveyToDeleteId) {
+                        surveys = surveys.filter(s => s.id !== surveyToDeleteId);
+                        saveSurveys();
+                        closeModal('delete-confirm-modal');
+                        showToast("Encuesta eliminada correctamente.", "success");
+                    }
+                };
+            }
+        }
+
+        function exportKPIsPDF() {
+            const element = document.getElementById('view-dashboard');
+            if (!element) return;
+
+            showToast("Generando reporte PDF...", "info");
+
+            const opt = {
+                margin:       [0.3, 0.3, 0.3, 0.3],
+                filename:     `MedSat_KPIs_${new Date().toISOString().split('T')[0]}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                showToast("Reporte PDF descargado.", "success");
+            });
+        }
+
+        function openEmailKPIModal() {
+            const total = surveys.length;
+            const avgService = document.getElementById('kpi-service-score').textContent;
+            const avgDoctor = document.getElementById('kpi-doctor-score').textContent;
+            const totalComplaints = document.getElementById('kpi-total-complaints').textContent;
+            const resolvedPct = document.getElementById('kpi-resolved-pct').textContent;
+            const complaintsPerDischarge = document.getElementById('kpi-complaints-per-discharge').textContent;
+
+            const text = `REPORTE EJECUTIVO DE KPIS HOSPITALARIOS - MEDSAT ANALYTICS\nFecha: ${new Date().toLocaleDateString('es-ES')}\n\n--------------------------------------------------\n1. Calificación en el Servicio: ${avgService} / 5 ★\n2. Calificación del Médico: ${avgDoctor} / 5 ★\n3. Quejas Totales: ${totalComplaints}\n4. % Quejas Resueltas: ${resolvedPct}\n5. % Quejas / Egresos: ${complaintsPerDischarge} (s/ ${hospitalDischarges})\n--------------------------------------------------\nTotal de Encuestas Capturadas: ${total}\n\nAtentamente,\nDirección de Calidad y Atención al Paciente`;
+
+            document.getElementById('email-body-preview').value = text;
+            openModal('email-kpi-modal');
+        }
+
+        function sendKPIsEmail(e) {
+            e.preventDefault();
+            const recipient = document.getElementById('email-recipient').value;
+            const body = encodeURIComponent(document.getElementById('email-body-preview').value);
+            const subject = encodeURIComponent("Reporte Ejecutivo KPIs Hospitalarios");
+
+            window.location.href = `mailto:${recipient}?subject=${subject}&body=${body}`;
+            closeModal('email-kpi-modal');
+        }
+
+        function copyKPISummary() {
+            const text = document.getElementById('email-body-preview').value;
+            fallbackCopy(text);
+        }
+
+        function copySurveyLink() {
+            const url = window.location.origin + window.location.pathname + '#survey';
+            fallbackCopy(url);
+        }
+
+        function exportBackupJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(surveys, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `medsat_backup_${new Date().toISOString().split('T')[0]}.json`);
+            dlAnchorElem.click();
+            showToast("Respaldo JSON descargado con éxito.", "success");
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (Array.isArray(importedData)) {
+                        surveys = importedData;
+                        saveSurveys();
+                        showToast("Base de datos restaurada correctamente. Actualizando...", "success");
+                        // Recargar la interfaz después de 1 segundo para aplicar todos los cambios visuales
+                        setTimeout(() => window.location.reload(), 1200);
+                    } else {
+                        showToast("Error: El archivo no tiene el formato correcto.", "warning");
+                    }
+                } catch (error) {
+                    showToast("Error al leer el archivo de respaldo.", "warning");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // Resetear el input para permitir cargar el mismo archivo nuevamente si es necesario
+        }
+
+        function fallbackCopy(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Copiado al portapapeles.", "success");
+            } catch (err) {
+                showToast("No se pudo copiar.", "warning");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function exportToCSV() {
+            if (surveys.length === 0) {
+                showToast("No hay datos para exportar", "warning");
+                return;
+            }
+
+            let csv = 'ID,Fecha,Paciente,Habitacion_Expediente,Edad,Servicio,Medico_Tratante,Calific_Servicio,Calific_Medico,Calific_Enfermeria,Calific_Limpieza,Calific_Tiempo,Recomendaria,Es_Queja,Estado_Queja,Personal_Mencionado,Comentario\n';
+
+            surveys.forEach(s => {
+                const pName = `"${(s.patientName || 'Anónimo').replace(/"/g, '""')}"`;
+                const room = `"${(s.roomFile || '').replace(/"/g, '""')}"`;
+                const dept = `"${(s.department || '').replace(/"/g, '""')}"`;
+                const doc = `"${(s.doctorName || '').replace(/"/g, '""')}"`;
+                const rec = `"${(s.wouldRecommend || '').replace(/"/g, '""')}"`;
+                const comm = `"${(s.comments || '').replace(/"/g, '""')}"`;
+                const staff = s.staffMentioned ? `"${s.staffMentioned.name.replace(/"/g, '""')}"` : '""';
+
+                csv += `${s.id},${s.date},${pName},${room},${s.age || ''},${dept},${doc},${s.serviceRating},${s.doctorRating},${s.nursingRating || ''},${s.cleaningRating || ''},${s.waitRating || ''},${rec},${s.isComplaint ? 'SI' : 'NO'},${s.complaintStatus},${staff},${comm}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `MedSat_Encuestas_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast("Reporte CSV descargado.", "success");
+        }
+
+        function initOfflineManager() {
+            function updateOnlineStatus() {
+                const statusDot = document.getElementById('status-dot');
+                const statusText = document.getElementById('status-text');
+                const badge = document.getElementById('offline-status-badge');
+                
+                if (navigator.onLine) {
+                    if (statusDot) statusDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse";
+                    if (statusText) statusText.textContent = "Sincronizado";
+                    if (badge) {
+                        badge.classList.remove('bg-amber-50', 'text-amber-700', 'border-amber-200');
+                        badge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                    }
+                    
+                    // Re-sync on reconnection
+                    if (typeof window.saveToCloud === 'function' && window.firebaseInitialized) {
+                        window.saveToCloud(window.surveys, 'surveys');
+                        window.saveToCloud(window.hospitalDischarges, 'settings');
+                    }
+
+                } else {
+                    if (statusDot) statusDot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
+                    if (statusText) statusText.textContent = "Modo Local (Offline)";
+                    if (badge) {
+                        badge.classList.remove('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                        badge.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
+                    }
+                }
+            }
+            window.addEventListener('online', updateOnlineStatus);
+            window.addEventListener('offline', updateOnlineStatus);
+            updateOnlineStatus();
+        }
+
+        function checkRoute() {
+            const hash = window.location.hash;
+            if (hash === '#survey' || hash === '#encuesta' || window.location.search.includes('mode=survey')) {
+                showOnlyPublicSurvey();
+            } else {
+                showAdminView();
+            }
+        }
+
+        function formatDate(str) {
+            if (!str) return 'N/A';
+            const parts = str.split('-');
+            if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            return str;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.remove('hidden');
+                // Trigger reflow for animation
+                void modal.offsetWidth; 
+                modal.querySelector('div').classList.add('animate-slide-up');
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id)?.classList.add('hidden');
+        }
+
+        function showToast(message, type = "info") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+            if (!toast || !toastMsg) return;
+
+            toastMsg.textContent = message;
+            
+            if (type === "success") {
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+                toastIcon.className = "w-4 h-4 text-emerald-400";
+            } else if (type === "warning") {
+                toastIcon.setAttribute('data-lucide', 'alert-triangle');
+                toastIcon.className = "w-4 h-4 text-amber-400";
+            } else {
+                toastIcon.setAttribute('data-lucide', 'info');
+                toastIcon.className = "w-4 h-4 text-brand-400";
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        window.addEventListener('hashchange', checkRoute);
+
+        window.onload = function() {
+            loadData();
+            initOfflineManager();
+            checkRoute();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
