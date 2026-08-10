@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Encuestas & KPIs Hospitalarios</title>
+    <title>Gestión de Encuestas de Pacientes & KPIs Hospitalarios</title>
     
-    <!-- Tailwind CSS -->
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js -->
+    <!-- Chart.js CDN for Analytics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Lucide Icons -->
+    <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- HTML2PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <!-- Supabase JS SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Google Fonts -->
@@ -21,11 +23,20 @@
             theme: {
                 extend: {
                     fontFamily: { sans: ['Inter', 'sans-serif'] },
-                    colors: { brand: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0284c7', 600: '#0369a1', 700: '#075985' } }
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                        }
+                    }
                 }
             }
         }
     </script>
+    
     <style>
         body { font-family: 'Inter', sans-serif; }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -36,59 +47,70 @@
         input[type=number] { -moz-appearance: textfield; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
 
-    <!-- VISTA DE LOGIN (Dashboard Protegido) -->
+    <!-- VISTA DE LOGIN ADMINISTRATIVO -->
     <div id="view-login" class="hidden flex-1 flex items-center justify-center p-4 min-h-screen bg-slate-100">
-        <div class="bg-white p-8 rounded-2xl shadow-xl max-w-sm w-full border border-slate-200">
-            <div class="w-12 h-12 bg-brand-600 text-white rounded-xl flex items-center justify-center mx-auto mb-4">
-                <i data-lucide="shield-check" class="w-6 h-6"></i>
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-sm w-full border border-slate-200 animate-slide-up">
+            <div class="w-14 h-14 bg-brand-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-brand-500/30">
+                <i data-lucide="shield-check" class="w-7 h-7"></i>
             </div>
-            <h2 class="text-xl font-bold text-center text-slate-800 mb-6">Acceso Administrativo</h2>
+            <h2 class="text-xl font-extrabold text-center text-slate-900 tracking-tight mb-2">Acceso Administrativo</h2>
+            <p class="text-xs text-center text-slate-500 mb-6">Ingrese sus credenciales registradas en Supabase</p>
             <form onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Correo Electrónico</label>
-                    <input type="email" id="login-email" required class="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico</label>
+                    <input type="email" id="login-email" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Contraseña</label>
-                    <input type="password" id="login-pass" required class="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+                    <input type="password" id="login-pass" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all">
                 </div>
-                <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition-colors text-sm shadow-md">Ingresar al Dashboard</button>
+                <button type="submit" class="w-full py-3.5 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold rounded-xl transition-all text-sm shadow-lg shadow-brand-500/30">Ingresar al Dashboard</button>
             </form>
         </div>
     </div>
 
-    <!-- Top Header Navigation (Solo Admin) -->
-    <header id="main-header" class="hidden bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <!-- Top Header Navigation -->
+    <header id="main-header" class="hidden bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm transition-all duration-300">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
+                <!-- Logo & Title -->
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 bg-brand-600 text-white rounded-xl flex items-center justify-center shadow-sm">
+                    <div class="w-10 h-10 bg-brand-600 text-white rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
                         <i data-lucide="hospital" class="w-6 h-6"></i>
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+                            <span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1 shadow-sm">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Supabase Sincronizado
                             </span>
                         </div>
-                        <p class="text-xs text-slate-500 font-medium">Gestión Hospitalaria de Encuestas</p>
+                        <p class="text-xs text-slate-500 font-medium">Gestión Hospitalaria de Encuestas y Menciones</p>
                     </div>
                 </div>
 
+                <!-- Navigation Tabs (Desktop Admin View) -->
                 <nav id="admin-nav" class="hidden md:flex space-x-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/50">
-                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 bg-white text-brand-600 shadow-sm border border-slate-200/50">Dashboard</button>
-                    <button onclick="switchTab('surveys')" id="tab-surveys" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200/50 transition-all duration-200">Encuestas (<span id="total-surveys-badge">0</span>)</button>
-                    <button onclick="switchTab('staff')" id="tab-staff" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200/50 transition-all duration-200">Personal</button>
+                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 bg-white text-brand-600 shadow-sm border border-slate-200/50">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 inline-block mr-1.5 -mt-0.5"></i> Dashboard & KPIs
+                    </button>
+                    <button onclick="switchTab('surveys')" id="tab-surveys" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 transition-all duration-200">
+                        <i data-lucide="clipboard-list" class="w-4 h-4 inline-block mr-1.5 -mt-0.5"></i> Encuestas (<span id="total-surveys-badge">0</span>)
+                    </button>
+                    <button onclick="switchTab('staff')" id="tab-staff" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 transition-all duration-200">
+                        <i data-lucide="users" class="w-4 h-4 inline-block mr-1.5 -mt-0.5"></i> Menciones Personal
+                    </button>
                 </nav>
 
+                <!-- Actions Link -->
                 <div class="flex items-center space-x-2">
-                    <button onclick="copySurveyLink()" class="bg-brand-50 text-brand-700 border border-brand-200 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
-                        <i data-lucide="link" class="w-4 h-4"></i> Link Público
+                    <button onclick="copySurveyLink()" title="Copiar enlace directo" class="bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 shadow-sm active:scale-95">
+                        <i data-lucide="link" class="w-4 h-4 text-brand-600"></i>
+                        <span class="hidden sm:inline">Link Encuesta</span>
                     </button>
-                    <button onclick="handleLogout()" class="bg-slate-50 text-slate-600 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-rose-50 hover:text-rose-600 transition-colors">
-                        Salir
+                    <button onclick="handleLogout()" title="Cerrar sesión" class="bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
@@ -97,64 +119,102 @@
 
     <!-- Main Content Area -->
     <main id="main-content" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        
-        <!-- VISTA: DASHBOARD -->
-        <section id="view-dashboard" class="space-y-6">
+
+        <!-- VIEW 1: DASHBOARD & KPIS -->
+        <section id="view-dashboard" class="space-y-6 animate-fade-in">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">Panel de Control & Indicadores Clave</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Desempeño general sincronizado en tiempo real</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="exportKPIsPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="file-text" class="w-4 h-4"></i> Exportar PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- PRIMARY KPIS GRID -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                    <span class="text-[11px] font-bold text-slate-500 uppercase">Calificación Servicio</span>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Calificación Servicio</span>
                     <div class="flex items-baseline gap-1 mt-2">
                         <span class="text-3xl font-extrabold text-slate-900" id="kpi-service-score">0.0</span>
                         <span class="text-xs text-amber-500 font-bold">/ 5 ★</span>
                     </div>
                 </div>
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                    <span class="text-[11px] font-bold text-slate-500 uppercase">Calificación Médico</span>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Calificación Médico</span>
                     <div class="flex items-baseline gap-1 mt-2">
                         <span class="text-3xl font-extrabold text-slate-900" id="kpi-doctor-score">0.0</span>
                         <span class="text-xs text-amber-500 font-bold">/ 5 ★</span>
                     </div>
                 </div>
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                    <span class="text-[11px] font-bold text-slate-500 uppercase">Quejas Totales</span>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Quejas Totales</span>
                     <div class="flex items-baseline gap-2 mt-2">
                         <span class="text-3xl font-extrabold text-rose-600" id="kpi-total-complaints">0</span>
                     </div>
                 </div>
-                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                    <span class="text-[11px] font-bold text-slate-500 uppercase">% Resueltas</span>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">% Resueltas</span>
                     <div class="flex items-baseline gap-2 mt-2">
                         <span class="text-3xl font-extrabold text-slate-900" id="kpi-resolved-pct">0%</span>
                     </div>
                 </div>
-                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                    <span class="text-[11px] font-bold text-slate-500 uppercase">Total Encuestas</span>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Encuestas Totales</span>
                     <div class="flex items-baseline gap-2 mt-2">
-                        <span class="text-3xl font-extrabold text-brand-600" id="kpi-total-surveys-box">0</span>
+                        <span class="text-3xl font-extrabold text-brand-600" id="kpi-total-surveys">0</span>
                     </div>
                 </div>
             </div>
 
-            <!-- TABLA DE QUEJAS -->
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2"><i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i> Quejas Pendientes de Revisión</h3>
-                <div id="critical-feedback-list" class="space-y-3"></div>
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col">
+                    <h3 class="text-sm font-bold text-slate-800 mb-2">Distribución de Calificaciones</h3>
+                    <div class="flex-1 min-h-[240px] relative flex items-center justify-center">
+                        <canvas id="satisfactionChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:col-span-2">
+                    <h3 class="text-sm font-bold text-slate-800 mb-2">Desempeño por Departamento</h3>
+                    <div class="flex-1 min-h-[240px] relative">
+                        <canvas id="departmentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Complaints and Staff -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4">Top Personal Destacado</h3>
+                    <div id="top-praised-staff-list" class="space-y-3"></div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4">Seguimiento de Quejas</h3>
+                    <div id="critical-feedback-list" class="space-y-3 max-h-[300px] overflow-y-auto"></div>
+                </div>
             </div>
         </section>
 
-        <!-- VISTA: ENCUESTAS -->
-        <section id="view-surveys" class="hidden space-y-5">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- VIEW 2: SURVEY LIST -->
+        <section id="view-surveys" class="hidden space-y-5 animate-fade-in">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <h2 class="text-xl font-bold text-slate-800">Historial de Encuestas</h2>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-600">
-                        <thead class="bg-slate-50 font-bold border-b text-[10px] uppercase">
+                        <thead class="bg-slate-50 text-slate-500 font-bold border-b text-[10px] uppercase">
                             <tr>
                                 <th class="py-3 px-4">Fecha</th>
                                 <th class="py-3 px-4">Paciente</th>
                                 <th class="py-3 px-4">Departamento</th>
-                                <th class="py-3 px-4">Serv.</th>
+                                <th class="py-3 px-4">Servicio</th>
                                 <th class="py-3 px-4">Estado</th>
-                                <th class="py-3 px-4">Acciones</th>
+                                <th class="py-3 px-4 text-right">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="surveys-table-body" class="divide-y divide-slate-100"></tbody>
@@ -163,39 +223,34 @@
             </div>
         </section>
 
-        <!-- VISTA: PERSONAL -->
-        <section id="view-staff" class="hidden space-y-5">
-            <div id="staff-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-5"></div>
+        <!-- VIEW 3: STAFF MENTIONS -->
+        <section id="view-staff" class="hidden space-y-5 animate-fade-in">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <h2 class="text-xl font-bold text-slate-800">Directorio de Menciones de Personal</h2>
+            </div>
+            <div id="staff-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
         </section>
+
     </main>
 
-    <!-- VISTA: ENCUESTA PÚBLICA (ESTÉTICA ORIGINAL RESTAURADA) -->
-    <section id="view-public-survey" class="hidden max-w-2xl mx-auto py-4 px-2 space-y-6">
-        <!-- Header -->
+    <!-- VISTA 4: ENCUESTA PÚBLICA (ESTÉTICA ORIGINAL RESTAURADA Y CONECTADA A LA NUBE) -->
+    <section id="view-public-survey" class="hidden max-w-2xl mx-auto py-4 px-2 space-y-6 animate-slide-up">
         <div class="bg-[#1a4369] text-white p-8 rounded-[2rem] shadow-xl text-center space-y-4 relative overflow-hidden">
-            
-            <!-- Language Selector Toggle -->
             <div class="absolute top-4 right-4 flex items-center justify-center bg-black/20 backdrop-blur-md rounded-xl p-1 text-[11px] font-bold border border-white/10 z-10">
                 <button type="button" id="lang-btn-es" onclick="setSurveyLanguage('es')" class="px-3 py-1.5 rounded-lg transition-all bg-white text-[#1a4369] shadow-sm">🇲🇽 ES</button>
                 <button type="button" id="lang-btn-en" onclick="setSurveyLanguage('en')" class="px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10">🇺🇸 EN</button>
             </div>
-
-            <!-- Logo Image -->
             <div class="relative z-10 w-24 h-24 mx-auto mb-3 flex items-center justify-center bg-white p-3.5 rounded-[1.5rem] shadow-xl border-4 border-[#1a4369]/20">
                 <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
                     <path d="M25 50 h50 M50 25 v50" stroke="#1a4369" stroke-width="18" stroke-linecap="round"/>
                 </svg>
             </div>
-            
             <h2 class="relative z-10 text-2xl sm:text-3xl font-black tracking-tight mt-2" id="i18n-survey-title">Encuesta de Satisfacción del Paciente</h2>
             <p class="relative z-10 text-blue-100 text-xs sm:text-sm max-w-md mx-auto font-medium" id="i18n-survey-subtitle">Ayúdenos a mejorar evaluando su experiencia, el servicio médico y nuestras instalaciones.</p>
         </div>
 
-        <!-- Form Container -->
-        <div id="standalone-form-container" class="bg-white p-6 sm:p-10 rounded-[2rem] border border-slate-200/60 shadow-xl shadow-slate-200/50">
+        <div id="standalone-form-container" class="bg-white p-6 sm:p-10 rounded-[2rem] border border-slate-200/60 shadow-xl">
             <form id="public-survey-form" onsubmit="handlePublicSurveySubmit(event)" class="space-y-8">
-                
-                <!-- Datos de Identificación del Paciente -->
                 <div class="space-y-5">
                     <div class="flex items-center gap-2 mb-2">
                         <div class="p-1.5 bg-brand-50 text-brand-600 rounded-lg"><i data-lucide="user-check" class="w-4 h-4"></i></div>
@@ -205,26 +260,26 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-date">Fecha de Alta / Atención *</label>
-                            <input type="date" id="public-date" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all">
+                            <input type="date" id="public-date" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-name">Nombre del Paciente <span class="text-slate-400 font-normal ml-1">(Opcional)</span></label>
-                            <input type="text" id="public-patient-name" placeholder="Anónimo o Nombre completo" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all placeholder:text-slate-400">
+                            <input type="text" id="public-patient-name" placeholder="Anónimo o Nombre completo" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-room">Habitación / Exp.</label>
-                            <input type="text" id="public-room-file" placeholder="Ej: Hab. 302" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all placeholder:text-slate-400">
+                            <input type="text" id="public-room-file" placeholder="Ej: Hab. 302" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-age">Edad</label>
-                            <input type="number" id="public-patient-age" min="0" max="120" placeholder="Ej: 42" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all placeholder:text-slate-400">
+                            <input type="number" id="public-patient-age" min="0" max="120" placeholder="Ej: 42" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-dept">Servicio / Área *</label>
-                            <select id="public-department" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                            <select id="public-department" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none cursor-pointer">
                                 <option value="" id="opt-dept-0" disabled selected>Seleccione área...</option>
                                 <option value="Urgencias" id="opt-dept-1">Urgencias</option>
                                 <option value="Consulta Externa" id="opt-dept-2">Consulta Externa</option>
@@ -239,13 +294,12 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5" id="i18n-lbl-doctor">Médico Tratante</label>
-                        <input type="text" id="public-doctor-name" placeholder="Ej: Dr. Fernando Martínez" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all placeholder:text-slate-400">
+                        <input type="text" id="public-doctor-name" placeholder="Ej: Dr. Fernando Martínez" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                     </div>
                 </div>
 
                 <hr class="border-slate-100">
 
-                <!-- CALIFICACIONES Y EVALUACIÓN DETALLADA -->
                 <div class="space-y-5">
                      <div class="flex items-center gap-2 mb-2">
                         <div class="p-1.5 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="star" class="w-4 h-4"></i></div>
@@ -253,12 +307,9 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/50 p-5 rounded-[1.5rem] border border-slate-200/80">
-                        <!-- Calificación Servicio General -->
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-service">
-                                <i data-lucide="heart-handshake" class="w-4 h-4 text-brand-500"></i> Servicio General *
-                            </label>
-                            <select id="public-service-rating" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer transition-all hover:border-brand-300">
+                            <label class="block text-xs font-bold text-slate-700 mb-2" id="i18n-lbl-service">Servicio General *</label>
+                            <select id="public-service-rating" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer">
                                 <option value="5" id="opt-serv-5">5 ★★★★★ (Excelente)</option>
                                 <option value="4" id="opt-serv-4">4 ★★★★☆ (Bueno)</option>
                                 <option value="3" id="opt-serv-3">3 ★★★☆☆ (Regular)</option>
@@ -266,13 +317,9 @@
                                 <option value="1" id="opt-serv-1">1 ★☆☆☆☆ (Pésimo)</option>
                             </select>
                         </div>
-
-                        <!-- Calificación Médico -->
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-doc-rating">
-                                <i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Atención del Médico *
-                            </label>
-                            <select id="public-doctor-rating" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer transition-all hover:border-brand-300">
+                            <label class="block text-xs font-bold text-slate-700 mb-2" id="i18n-lbl-doc-rating">Atención del Médico *</label>
+                            <select id="public-doctor-rating" required class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer">
                                 <option value="5" id="opt-doc-5">5 ★★★★★ (Excelente)</option>
                                 <option value="4" id="opt-doc-4">4 ★★★★☆ (Bueno)</option>
                                 <option value="3" id="opt-doc-3">3 ★★★☆☆ (Regular)</option>
@@ -280,13 +327,9 @@
                                 <option value="1" id="opt-doc-1">1 ★☆☆☆☆ (Pésimo)</option>
                             </select>
                         </div>
-
-                        <!-- Atención de Enfermería -->
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-nurse-rating">
-                                <i data-lucide="activity" class="w-4 h-4 text-blue-500"></i> Atención de Enfermería
-                            </label>
-                            <select id="public-nursing-rating" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer transition-all hover:border-brand-300">
+                            <label class="block text-xs font-bold text-slate-700 mb-2" id="i18n-lbl-nurse-rating">Atención de Enfermería</label>
+                            <select id="public-nursing-rating" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer">
                                 <option value="5" id="opt-nurse-5">5 ★★★★★ (Excelente)</option>
                                 <option value="4" id="opt-nurse-4">4 ★★★★☆ (Bueno)</option>
                                 <option value="3" id="opt-nurse-3">3 ★★★☆☆ (Regular)</option>
@@ -294,13 +337,9 @@
                                 <option value="1" id="opt-nurse-1">1 ★☆☆☆☆ (Pésimo)</option>
                             </select>
                         </div>
-
-                        <!-- Limpieza e Higiene -->
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-clean-rating">
-                                <i data-lucide="sparkles" class="w-4 h-4 text-purple-500"></i> Limpieza e Instalaciones
-                            </label>
-                            <select id="public-cleaning-rating" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer transition-all hover:border-brand-300">
+                            <label class="block text-xs font-bold text-slate-700 mb-2" id="i18n-lbl-clean-rating">Limpieza e Instalaciones</label>
+                            <select id="public-cleaning-rating" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none shadow-sm cursor-pointer">
                                 <option value="5" id="opt-clean-5">5 ★★★★★ (Excelente)</option>
                                 <option value="4" id="opt-clean-4">4 ★★★★☆ (Bueno)</option>
                                 <option value="3" id="opt-clean-3">3 ★★★☆☆ (Regular)</option>
@@ -312,10 +351,8 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-wait-rating">
-                                <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Tiempo de Espera
-                            </label>
-                            <select id="public-wait-rating" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                            <label class="block text-xs font-bold text-slate-700 mb-2" id="i18n-lbl-wait-rating">Tiempo de Espera</label>
+                            <select id="public-wait-rating" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none cursor-pointer">
                                 <option value="5" id="opt-wait-5">5 ★★★★★ (Rápido y ágil)</option>
                                 <option value="4" id="opt-wait-4">4 ★★★★☆ (Aceptable)</option>
                                 <option value="3" id="opt-wait-3">3 ★★★☆☆ (Normal)</option>
@@ -323,12 +360,9 @@
                                 <option value="1" id="opt-wait-1">1 ★☆☆☆☆ (Demasiada demora)</option>
                             </select>
                         </div>
-
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5" id="i18n-lbl-recommend">
-                                <i data-lucide="thumbs-up" class="w-4 h-4 text-emerald-500"></i> ¿Nos Recomendaría?
-                            </label>
-                            <select id="public-would-recommend" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all cursor-pointer">
+                            <label class="block text-xs font-bold text-slate-700 mb-2" id="i18n-lbl-recommend">¿Nos Recomendaría?</label>
+                            <select id="public-would-recommend" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 outline-none cursor-pointer">
                                 <option value="Definitivamente Sí" id="opt-rec-1">Definitivamente Sí</option>
                                 <option value="Tal vez" id="opt-rec-2">Tal vez</option>
                                 <option value="No lo recomendaría" id="opt-rec-3">No lo recomendaría</option>
@@ -338,26 +372,23 @@
                 </div>
 
                 <!-- Mención de Personal -->
-                <div class="p-5 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-[1.5rem] space-y-4 shadow-sm">
+                <div class="p-5 bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-[1.5rem] space-y-4">
                     <div class="flex items-center justify-between cursor-pointer" onclick="document.getElementById('public-has-staff').click()">
                         <label class="text-sm font-bold text-slate-800 flex items-center gap-2 cursor-pointer" id="i18n-lbl-has-staff">
-                            <div class="p-1.5 bg-brand-100 text-brand-600 rounded-lg"><i data-lucide="award" class="w-4 h-4"></i></div>
                             ¿Desea mencionar a alguien del personal?
                         </label>
-                        <div class="relative flex items-center">
-                            <input type="checkbox" id="public-has-staff" onchange="togglePublicStaffFields()" class="w-5 h-5 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer">
-                        </div>
+                        <input type="checkbox" id="public-has-staff" onchange="togglePublicStaffFields()" class="w-5 h-5 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer">
                     </div>
                     
-                    <div id="public-staff-fields" class="hidden space-y-4 pt-4 border-t border-slate-200 animate-fade-in">
+                    <div id="public-staff-fields" class="hidden space-y-4 pt-4 border-t border-slate-200">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-slate-600 mb-1.5" id="i18n-lbl-staff-name">Nombre o Cargo</label>
-                                <input type="text" id="public-staff-name" placeholder="Ej: Enfr. Laura, Lic. Pedro" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500 shadow-sm transition-all">
+                                <input type="text" id="public-staff-name" placeholder="Ej: Enfr. Laura, Lic. Pedro" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-600 mb-1.5" id="i18n-lbl-staff-type">Tipo de Mención</label>
-                                <select id="public-staff-type" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500 shadow-sm cursor-pointer transition-all">
+                                <select id="public-staff-type" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none cursor-pointer">
                                     <option value="elogio" id="opt-stype-1">Mención Positiva / Felicitación</option>
                                     <option value="queja" id="opt-stype-2">Observación / Reporte de Atención</option>
                                 </select>
@@ -366,15 +397,13 @@
                     </div>
                 </div>
 
-                <!-- Comentarios -->
                 <div>
                     <label class="block text-sm font-bold text-slate-800 mb-2" id="i18n-lbl-comments">Comentarios o Sugerencias *</label>
-                    <textarea id="public-comments" rows="4" required placeholder="Escriba aquí sus observaciones detalladas..." class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-brand-500 focus:bg-white outline-none transition-all resize-none shadow-sm"></textarea>
+                    <textarea id="public-comments" rows="4" required placeholder="Escriba aquí sus observaciones detalladas..." class="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-brand-500 outline-none resize-none"></textarea>
                 </div>
 
-                <!-- Botón de Enviar -->
-                <div class="pt-4">
-                    <button type="submit" class="w-full py-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-xl shadow-brand-500/30 transition-all text-base flex items-center justify-center gap-2">
+                <div>
+                    <button type="submit" class="w-full py-4 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-2xl shadow-xl shadow-brand-500/30 transition-all text-base flex items-center justify-center gap-2">
                         <i data-lucide="send" class="w-5 h-5"></i>
                         <span id="i18n-btn-submit">Enviar Encuesta</span>
                     </button>
@@ -382,17 +411,16 @@
             </form>
         </div>
 
-        <!-- Success Card -->
-        <div id="standalone-success-card" class="hidden bg-white p-10 rounded-[2rem] border border-slate-200 shadow-2xl shadow-slate-200/50 text-center space-y-6 animate-slide-up">
+        <div id="standalone-success-card" class="hidden bg-white p-10 rounded-[2rem] border shadow-2xl text-center space-y-6">
             <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner border-4 border-white">
                 <i data-lucide="check-circle-2" class="w-10 h-10"></i>
             </div>
             <div class="space-y-2">
                 <h3 class="text-2xl font-black text-slate-900 tracking-tight" id="i18n-success-title">¡Gracias por sus Comentarios!</h3>
-                <p class="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed" id="i18n-success-msg">Su encuesta ha sido registrada correctamente. Sus valiosas observaciones nos ayudan a seguir mejorando nuestra atención.</p>
+                <p class="text-sm text-slate-500 max-w-sm mx-auto" id="i18n-success-msg">Su encuesta ha sido registrada correctamente en nuestra base de datos en la nube.</p>
             </div>
             <div class="pt-6 border-t border-slate-100">
-                <button onclick="resetPublicSurveyForm()" class="bg-slate-50 hover:bg-brand-50 text-brand-700 border border-slate-200 hover:border-brand-200 font-bold px-8 py-3 rounded-xl text-sm transition-all shadow-sm active:scale-95" id="i18n-btn-new">
+                <button onclick="resetPublicSurveyForm()" class="bg-slate-50 hover:bg-brand-50 text-brand-700 border font-bold px-8 py-3 rounded-xl text-sm shadow-sm" id="i18n-btn-new">
                     Registrar Nueva Encuesta
                 </button>
             </div>
@@ -404,9 +432,8 @@
         <i data-lucide="info" class="w-4 h-4"></i> <span id="toast-message">Notificación</span>
     </div>
 
-    <!-- SCRIPT DE SUPABASE Y LÓGICA -->
+    <!-- SCRIPT DE SUPABASE Y LÓGICA GENERAL -->
     <script>
-        // CONFIGURACIÓN DE SUPABASE (Tus llaves exactas)
         const SUPABASE_URL = 'https://kkjtfvghdetmifqgrpdq.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_pgIpSodpUupRvpdzjg8P_w_HwZ1oWQs';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -414,8 +441,9 @@
         let surveys = [];
         let currentTab = 'dashboard';
         let currentLang = 'es';
+        let satisfactionChartObj = null;
+        let departmentChartObj = null;
 
-        // LÓGICA DE IDIOMAS Y UI
         const SURVEY_I18N = {
             es: {
                 title: "Encuesta de Satisfacción del Paciente",
@@ -433,19 +461,19 @@
                 lblDoctor: "Médico Tratante",
                 phDoctor: "Ej: Dr. Fernando Martínez",
                 secEval: 'Evaluación del Servicio',
-                lblService: '<i data-lucide="heart-handshake" class="w-4 h-4 text-brand-500"></i> Servicio General *',
+                lblService: 'Servicio General *',
                 servOpts: ["5 ★★★★★ (Excelente)", "4 ★★★★☆ (Bueno)", "3 ★★★☆☆ (Regular)", "2 ★★☆☆☆ (Malo / Queja)", "1 ★☆☆☆☆ (Pésimo)"],
-                lblDocRating: '<i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Atención del Médico *',
+                lblDocRating: 'Atención del Médico *',
                 docOpts: ["5 ★★★★★ (Excelente)", "4 ★★★★☆ (Bueno)", "3 ★★★☆☆ (Regular)", "2 ★★☆☆☆ (Malo)", "1 ★☆☆☆☆ (Pésimo)"],
-                lblNurseRating: '<i data-lucide="activity" class="w-4 h-4 text-blue-500"></i> Atención de Enfermería',
+                lblNurseRating: 'Atención de Enfermería',
                 nurseOpts: ["5 ★★★★★ (Excelente)", "4 ★★★★☆ (Bueno)", "3 ★★★☆☆ (Regular)", "2 ★★☆☆☆ (Malo)", "1 ★☆☆☆☆ (Pésimo)"],
-                lblCleanRating: '<i data-lucide="sparkles" class="w-4 h-4 text-purple-500"></i> Limpieza e Instalaciones',
+                lblCleanRating: 'Limpieza e Instalaciones',
                 cleanOpts: ["5 ★★★★★ (Excelente)", "4 ★★★★☆ (Bueno)", "3 ★★★☆☆ (Regular)", "2 ★★☆☆☆ (Malo)", "1 ★☆☆☆☆ (Pésimo)"],
-                lblWaitRating: '<i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Tiempo de Espera',
+                lblWaitRating: 'Tiempo de Espera',
                 waitOpts: ["5 ★★★★★ (Rápido y ágil)", "4 ★★★★☆ (Aceptable)", "3 ★★★☆☆ (Normal)", "2 ★★☆☆☆ (Lento)", "1 ★☆☆☆☆ (Demasiada demora)"],
-                lblRecommend: '<i data-lucide="thumbs-up" class="w-4 h-4 text-emerald-500"></i> ¿Nos Recomendaría?',
+                lblRecommend: '¿Nos Recomendaría?',
                 recOpts: ["Definitivamente Sí", "Tal vez", "No lo recomendaría"],
-                lblHasStaff: '<div class="p-1.5 bg-brand-100 text-brand-600 rounded-lg"><i data-lucide="award" class="w-4 h-4"></i></div> ¿Desea mencionar a alguien del personal?',
+                lblHasStaff: '¿Desea mencionar a alguien del personal?',
                 lblStaffName: "Nombre o Cargo",
                 phStaffName: "Ej: Enfr. Laura, Lic. Pedro",
                 lblStaffType: "Tipo de Mención",
@@ -454,7 +482,7 @@
                 phComments: "Escriba aquí sus observaciones detalladas...",
                 btnSubmit: "Enviar Encuesta",
                 successTitle: "¡Gracias por sus Comentarios!",
-                successMsg: "Su encuesta ha sido registrada correctamente. Sus valiosas observaciones nos ayudan a seguir mejorando nuestra atención.",
+                successMsg: "Su encuesta ha sido registrada correctamente en la nube.",
                 btnNew: "Registrar Nueva Encuesta"
             },
             en: {
@@ -473,19 +501,19 @@
                 lblDoctor: "Attending Physician",
                 phDoctor: "E.g. Dr. Fernando Martínez",
                 secEval: 'Service Evaluation',
-                lblService: '<i data-lucide="heart-handshake" class="w-4 h-4 text-brand-500"></i> General Service *',
+                lblService: 'General Service *',
                 servOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor / Complaint)", "1 ★☆☆☆☆ (Terrible)"],
-                lblDocRating: '<i data-lucide="stethoscope" class="w-4 h-4 text-emerald-500"></i> Doctor\'s Care *',
+                lblDocRating: 'Doctor\'s Care *',
                 docOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
-                lblNurseRating: '<i data-lucide="activity" class="w-4 h-4 text-blue-500"></i> Nursing Care',
+                lblNurseRating: 'Nursing Care',
                 nurseOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
-                lblCleanRating: '<i data-lucide="sparkles" class="w-4 h-4 text-purple-500"></i> Cleanliness / Facilities',
+                lblCleanRating: 'Cleanliness / Facilities',
                 cleanOpts: ["5 ★★★★★ (Excellent)", "4 ★★★★☆ (Good)", "3 ★★★☆☆ (Average)", "2 ★★☆☆☆ (Poor)", "1 ★☆☆☆☆ (Terrible)"],
-                lblWaitRating: '<i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Wait Time',
+                lblWaitRating: 'Wait Time',
                 waitOpts: ["5 ★★★★★ (Fast & Prompt)", "4 ★★★★☆ (Acceptable)", "3 ★★★☆☆ (Normal)", "2 ★★☆☆☆ (Slow)", "1 ★☆☆☆☆ (Excessive Delay)"],
-                lblRecommend: '<i data-lucide="thumbs-up" class="w-4 h-4 text-emerald-500"></i> Would you recommend us?',
+                lblRecommend: 'Would you recommend us?',
                 recOpts: ["Definitely Yes", "Maybe", "Would not recommend"],
-                lblHasStaff: '<div class="p-1.5 bg-brand-100 text-brand-600 rounded-lg"><i data-lucide="award" class="w-4 h-4"></i></div> Would you like to mention a staff member?',
+                lblHasStaff: 'Would you like to mention a staff member?',
                 lblStaffName: "Staff Name or Title",
                 phStaffName: "E.g. Nurse Laura, Mr. Pedro",
                 lblStaffType: "Mention Type",
@@ -494,7 +522,7 @@
                 phComments: "Please write your detailed observations here...",
                 btnSubmit: "Submit Survey",
                 successTitle: "Thank You for Your Feedback!",
-                successMsg: "Your survey has been registered successfully. Your valuable feedback helps us continue to improve our care.",
+                successMsg: "Your survey has been registered successfully in the cloud.",
                 btnNew: "Submit Another Survey"
             }
         };
@@ -505,16 +533,13 @@
             if (!t) return;
             const btnEs = document.getElementById('lang-btn-es');
             const btnEn = document.getElementById('lang-btn-en');
-            if (btnEs && btnEn) {
-                if (lang === 'es') {
-                    btnEs.className = "px-3 py-1.5 rounded-lg transition-all bg-white text-[#1a4369] shadow-sm";
-                    btnEn.className = "px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10";
-                } else {
-                    btnEn.className = "px-3 py-1.5 rounded-lg transition-all bg-white text-[#1a4369] shadow-sm";
-                    btnEs.className = "px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10";
-                }
+            if (lang === 'es') {
+                btnEs.className = "px-3 py-1.5 rounded-lg transition-all bg-white text-[#1a4369] shadow-sm";
+                btnEn.className = "px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10";
+            } else {
+                btnEn.className = "px-3 py-1.5 rounded-lg transition-all bg-white text-[#1a4369] shadow-sm";
+                btnEs.className = "px-3 py-1.5 rounded-lg transition-all text-white hover:bg-white/10";
             }
-
             document.getElementById('i18n-survey-title').textContent = t.title;
             document.getElementById('i18n-survey-subtitle').textContent = t.subtitle;
             document.getElementById('i18n-sec-general').textContent = t.secGeneral;
@@ -526,17 +551,14 @@
             document.getElementById('i18n-lbl-age').textContent = t.lblAge;
             document.getElementById('public-patient-age').placeholder = t.phAge;
             document.getElementById('i18n-lbl-dept').textContent = t.lblDept;
-
             for (let i = 0; i < t.deptOpts.length; i++) {
                 const opt = document.getElementById(`opt-dept-${i}`);
                 if (opt) opt.textContent = t.deptOpts[i];
             }
-
             document.getElementById('i18n-lbl-doctor').textContent = t.lblDoctor;
             document.getElementById('public-doctor-name').placeholder = t.phDoctor;
             document.getElementById('i18n-sec-eval').textContent = t.secEval;
-            document.getElementById('i18n-lbl-service').innerHTML = t.lblService;
-
+            document.getElementById('i18n-lbl-service').textContent = t.lblService;
             for (let i = 1; i <= 5; i++) {
                 const optS = document.getElementById(`opt-serv-${i}`);
                 if (optS) optS.textContent = t.servOpts[5 - i];
@@ -549,35 +571,27 @@
                 const optW = document.getElementById(`opt-wait-${i}`);
                 if (optW) optW.textContent = t.waitOpts[5 - i];
             }
-
-            document.getElementById('i18n-lbl-doc-rating').innerHTML = t.lblDocRating;
-            document.getElementById('i18n-lbl-nurse-rating').innerHTML = t.lblNurseRating;
-            document.getElementById('i18n-lbl-clean-rating').innerHTML = t.lblCleanRating;
-            document.getElementById('i18n-lbl-wait-rating').innerHTML = t.lblWaitRating;
-            document.getElementById('i18n-lbl-recommend').innerHTML = t.lblRecommend;
-
+            document.getElementById('i18n-lbl-doc-rating').textContent = t.lblDocRating;
+            document.getElementById('i18n-lbl-nurse-rating').textContent = t.lblNurseRating;
+            document.getElementById('i18n-lbl-clean-rating').textContent = t.lblCleanRating;
+            document.getElementById('i18n-lbl-wait-rating').textContent = t.lblWaitRating;
+            document.getElementById('i18n-lbl-recommend').textContent = t.lblRecommend;
             for (let i = 1; i <= 3; i++) {
                 const optR = document.getElementById(`opt-rec-${i}`);
                 if (optR) optR.textContent = t.recOpts[i - 1];
             }
-
-            document.getElementById('i18n-lbl-has-staff').innerHTML = t.lblHasStaff;
+            document.getElementById('i18n-lbl-has-staff').textContent = t.lblHasStaff;
             document.getElementById('i18n-lbl-staff-name').textContent = t.lblStaffName;
             document.getElementById('public-staff-name').placeholder = t.phStaffName;
             document.getElementById('i18n-lbl-staff-type').textContent = t.lblStaffType;
-
-            const optSt1 = document.getElementById('opt-stype-1');
-            if (optSt1) optSt1.textContent = t.stypeOpts[0];
-            const optSt2 = document.getElementById('opt-stype-2');
-            if (optSt2) optSt2.textContent = t.stypeOpts[1];
-
+            document.getElementById('opt-stype-1').textContent = t.stypeOpts[0];
+            document.getElementById('opt-stype-2').textContent = t.stypeOpts[1];
             document.getElementById('i18n-lbl-comments').textContent = t.lblComments;
             document.getElementById('public-comments').placeholder = t.phComments;
             document.getElementById('i18n-btn-submit').textContent = t.btnSubmit;
             document.getElementById('i18n-success-title').textContent = t.successTitle;
             document.getElementById('i18n-success-msg').textContent = t.successMsg;
             document.getElementById('i18n-btn-new').textContent = t.btnNew;
-
             lucide.createIcons();
         }
 
@@ -597,11 +611,9 @@
             }
         }
 
-        // SISTEMA DE RUTAS
         async function checkRoute() {
             lucide.createIcons();
             const hash = window.location.hash;
-            
             if (hash === '#survey') {
                 document.getElementById('view-login').classList.add('hidden');
                 document.getElementById('main-header').classList.add('hidden');
@@ -618,7 +630,6 @@
                 document.getElementById('view-login').classList.add('hidden');
                 document.getElementById('main-header').classList.remove('hidden');
                 document.getElementById('main-content').classList.remove('hidden');
-                
                 setupRealtimeSubscription();
                 loadDashboardData();
                 switchTab('dashboard');
@@ -629,14 +640,12 @@
             }
         }
 
-        // AUTENTICACIÓN
         async function handleLogin(e) {
             e.preventDefault();
             const email = document.getElementById('login-email').value;
             const password = document.getElementById('login-pass').value;
-            
             showToast("Iniciando sesión...");
-            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) showToast("Error: Credenciales incorrectas");
             else checkRoute();
         }
@@ -646,7 +655,6 @@
             checkRoute();
         }
 
-        // LECTURA DE DATOS
         async function loadDashboardData() {
             const { data, error } = await supabaseClient
                 .from('survey_responses')
@@ -654,7 +662,6 @@
                 .order('created_at', { ascending: false });
             
             if (error) {
-                console.error(error);
                 showToast("Error al cargar datos desde la nube");
                 return;
             }
@@ -667,18 +674,16 @@
 
         function setupRealtimeSubscription() {
             supabaseClient.channel('custom-all-channel')
-                .on('postgres_changes', { event: '*', schema: 'public', table: 'survey_responses' }, payload => {
-                    showToast("¡Nueva encuesta recibida!");
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'survey_responses' }, () => {
+                    showToast("¡Nueva encuesta recibida en tiempo real!");
                     loadDashboardData();
                 })
                 .subscribe();
         }
 
-        // ENVÍO DE ENCUESTA COMPLETA A LA NUBE
         async function handlePublicSurveySubmit(e) {
             e.preventDefault();
             const btn = document.querySelector('#public-survey-form button[type="submit"]');
-            const originalText = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = 'Enviando...';
 
@@ -695,39 +700,35 @@
             const cleaningRating = parseInt(document.getElementById('public-cleaning-rating').value || serviceRating);
             const waitRating = parseInt(document.getElementById('public-wait-rating').value || serviceRating);
             const wouldRecommend = document.getElementById('public-would-recommend').value;
-
             const comments = document.getElementById('public-comments').value.trim();
             const isComplaint = serviceRating <= 2 || doctorRating <= 2;
 
             const hasStaff = document.getElementById('public-has-staff').checked;
             let staffMentioned = null;
-
             if (hasStaff) {
                 const sName = document.getElementById('public-staff-name').value.trim();
                 const sType = document.getElementById('public-staff-type').value;
-                if (sName) {
-                    staffMentioned = { name: sName, type: sType };
-                }
+                if (sName) staffMentioned = { name: sName, type: sType };
             }
 
             const newSurvey = {
                 id: 'SURV-' + Date.now(),
-                patientName: patientName,
-                date: date,
-                roomFile: roomFile,
-                age: age,
-                department: department,
-                doctorName: doctorName,
-                serviceRating: serviceRating,
-                doctorRating: doctorRating,
-                nursingRating: nursingRating,
-                cleaningRating: cleaningRating,
-                waitRating: waitRating,
-                wouldRecommend: wouldRecommend,
-                isComplaint: isComplaint,
+                patientName,
+                date,
+                roomFile,
+                age,
+                department,
+                doctorName,
+                serviceRating,
+                doctorRating,
+                nursingRating,
+                cleaningRating,
+                waitRating,
+                wouldRecommend,
+                isComplaint,
                 complaintStatus: isComplaint ? 'pendiente' : 'ninguna',
-                comments: comments,
-                staffMentioned: staffMentioned
+                comments,
+                staffMentioned
             };
 
             const { error } = await supabaseClient.from('survey_responses').insert([newSurvey]);
@@ -736,7 +737,7 @@
                 console.error(error);
                 showToast("Hubo un error al enviar. Intente de nuevo.");
                 btn.disabled = false;
-                btn.innerHTML = originalText;
+                btn.innerHTML = 'Enviar Encuesta';
             } else {
                 document.getElementById('standalone-form-container').classList.add('hidden');
                 document.getElementById('standalone-success-card').classList.remove('hidden');
@@ -744,7 +745,6 @@
             }
         }
 
-        // ACCIONES DEL DASHBOARD
         async function toggleComplaintStatus(id, currentStatus) {
             const newStatus = currentStatus === 'resuelta' ? 'pendiente' : 'resuelta';
             const { error } = await supabaseClient.from('survey_responses').update({ complaintStatus: newStatus }).eq('id', id);
@@ -752,18 +752,16 @@
         }
 
         async function deleteSurvey(id) {
-            if(confirm("¿Seguro que deseas eliminar esta encuesta permanentemente de la nube?")) {
+            if(confirm("¿Seguro que deseas eliminar esta encuesta?")) {
                 const { error } = await supabaseClient.from('survey_responses').delete().eq('id', id);
                 if (!error) loadDashboardData();
             }
         }
 
-        // RENDERIZADO DEL DASHBOARD
         function renderDashboard() {
             const total = surveys.length;
             const complaints = surveys.filter(s => s.isComplaint || s.serviceRating <= 2);
             const resolved = complaints.filter(s => s.complaintStatus === 'resuelta').length;
-            
             const totalSrv = surveys.reduce((acc, s) => acc + (s.serviceRating || 5), 0);
             const totalDoc = surveys.reduce((acc, s) => acc + (s.doctorRating || 5), 0);
 
@@ -771,31 +769,97 @@
             document.getElementById('kpi-doctor-score').textContent = total > 0 ? (totalDoc/total).toFixed(1) : '0.0';
             document.getElementById('kpi-total-complaints').textContent = complaints.length;
             document.getElementById('kpi-resolved-pct').textContent = complaints.length > 0 ? Math.round((resolved/complaints.length)*100) + '%' : '100%';
-            document.getElementById('kpi-total-surveys-box').textContent = total;
+            document.getElementById('kpi-total-surveys').textContent = total;
 
             const listContainer = document.getElementById('critical-feedback-list');
             listContainer.innerHTML = complaints.filter(c => c.complaintStatus === 'pendiente').map(c => `
-                <div class="p-3 bg-rose-50 border border-rose-200 rounded-lg flex justify-between items-center">
+                <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl flex justify-between items-center">
                     <div>
-                        <span class="font-bold text-xs">${c.patientName} - ${c.department}</span>
-                        <p class="text-[10px] text-slate-600">"${c.comments}"</p>
+                        <span class="font-bold text-xs text-slate-800">${c.patientName} - ${c.department}</span>
+                        <p class="text-[10px] text-slate-600 italic">"${c.comments}"</p>
                     </div>
-                    <button onclick="toggleComplaintStatus('${c.id}', 'pendiente')" class="px-2 py-1 bg-white border border-rose-300 text-[10px] font-bold rounded">Resolver</button>
+                    <button onclick="toggleComplaintStatus('${c.id}', 'pendiente')" class="px-3 py-1.5 bg-white border border-rose-300 text-[10px] font-bold rounded-lg shadow-sm">Resolver</button>
                 </div>
-            `).join('') || '<p class="text-xs text-slate-400">Sin quejas pendientes.</p>';
+            `).join('') || '<p class="text-xs text-slate-400 italic">Sin quejas pendientes.</p>';
+
+            renderSatisfactionChart(surveys);
+            renderDepartmentChart(surveys);
+            renderTopPraisedStaff(surveys);
+        }
+
+        function renderSatisfactionChart(list) {
+            const ctx = document.getElementById('satisfactionChart')?.getContext('2d');
+            if (!ctx) return;
+            const counts = [0, 0, 0, 0, 0];
+            list.forEach(s => {
+                const r = Math.min(5, Math.max(1, s.serviceRating || 5));
+                counts[r - 1]++;
+            });
+            if (satisfactionChartObj) satisfactionChartObj.destroy();
+            satisfactionChartObj = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['1★', '2★', '3★', '4★', '5★'],
+                    datasets: [{ data: counts, backgroundColor: ['#e11d48', '#f59e0b', '#fcd34d', '#38bdf8', '#10b981'], borderWidth: 2, borderColor: '#ffffff' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+            });
+        }
+
+        function renderDepartmentChart(list) {
+            const ctx = document.getElementById('departmentChart')?.getContext('2d');
+            if (!ctx) return;
+            const depts = ['Urgencias', 'Consulta Externa', 'Hospitalización', 'Pediatría', 'Laboratorio', 'Radiología'];
+            const sat = depts.map(d => list.filter(s => s.department === d && (s.serviceRating || 5) >= 4).length);
+            const comp = depts.map(d => list.filter(s => s.department === d && ((s.serviceRating || 5) <= 2 || s.isComplaint)).length);
+            if (departmentChartObj) departmentChartObj.destroy();
+            departmentChartObj = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: depts,
+                    datasets: [
+                        { label: 'Satisfechas (4-5★)', data: sat, backgroundColor: '#0ea5e9', borderRadius: 4 },
+                        { label: 'Quejas (1-2★)', data: comp, backgroundColor: '#f43f5e', borderRadius: 4 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' } } } }
+            });
+        }
+
+        function renderTopPraisedStaff(list) {
+            const container = document.getElementById('top-praised-staff-list');
+            if (!container) return;
+            const counts = {};
+            list.forEach(s => {
+                if (s.staffMentioned && s.staffMentioned.type === 'elogio' && s.staffMentioned.name) {
+                    const name = s.staffMentioned.name.trim();
+                    counts[name] = (counts[name] || 0) + 1;
+                }
+            });
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+            if (sorted.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">No hay menciones registradas aún.</p>`;
+                return;
+            }
+            container.innerHTML = sorted.map(([name, count]) => `
+                <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                    <span class="text-sm font-bold text-slate-800">${name}</span>
+                    <span class="text-xs font-black bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg">${count} elogios</span>
+                </div>
+            `).join('');
         }
 
         function renderSurveysTable() {
             const tbody = document.getElementById('surveys-table-body');
             tbody.innerHTML = surveys.map(s => `
                 <tr class="hover:bg-slate-50">
-                    <td class="py-2 px-4">${s.date || new Date(s.created_at).toLocaleDateString()}</td>
-                    <td class="py-2 px-4 font-bold">${s.patientName}</td>
-                    <td class="py-2 px-4 text-[10px]">${s.department}</td>
-                    <td class="py-2 px-4 font-bold ${s.serviceRating >= 4 ? 'text-emerald-600' : 'text-rose-600'}">${s.serviceRating} ★</td>
-                    <td class="py-2 px-4">${(s.isComplaint || s.serviceRating <= 2) ? (s.complaintStatus === 'resuelta' ? '✓ Cerrada' : 'Pendiente') : 'OK'}</td>
-                    <td class="py-2 px-4 space-x-1">
-                        <button onclick="deleteSurvey('${s.id}')" class="text-rose-600 bg-rose-50 p-1 rounded"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    <td class="py-3 px-4">${s.date || new Date(s.created_at).toLocaleDateString()}</td>
+                    <td class="py-3 px-4 font-bold">${s.patientName}</td>
+                    <td class="py-3 px-4 text-[10px]">${s.department}</td>
+                    <td class="py-3 px-4 font-bold ${s.serviceRating >= 4 ? 'text-emerald-600' : 'text-rose-600'}">${s.serviceRating} ★</td>
+                    <td class="py-3 px-4">${(s.isComplaint || s.serviceRating <= 2) ? (s.complaintStatus === 'resuelta' ? '✓ Cerrada' : 'Pendiente') : 'OK'}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="deleteSurvey('${s.id}')" class="text-rose-600 bg-rose-50 hover:bg-rose-100 p-1.5 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </td>
                 </tr>
             `).join('');
@@ -813,14 +877,17 @@
                     else staffStats[name].quejas++;
                 }
             });
-
-            const entries = Object.entries(staffStats).sort((a,b) => (b[1].elogios - b[1].quejas) - (a[1].elogios - a[1].quejas));
+            const entries = Object.entries(staffStats);
+            if(entries.length === 0) {
+                grid.innerHTML = `<p class="text-xs text-slate-400 italic col-span-full">Sin datos de personal mencionados.</p>`;
+                return;
+            }
             grid.innerHTML = entries.map(([name, stats]) => `
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <h4 class="text-sm font-bold text-slate-800">${name}</h4>
                     <div class="grid grid-cols-2 gap-3 mt-3 text-center">
-                        <div class="bg-emerald-50 p-2 rounded-xl text-emerald-700 font-bold text-sm">👍 ${stats.elogios}</div>
-                        <div class="bg-rose-50 p-2 rounded-xl text-rose-700 font-bold text-sm">👎 ${stats.quejas}</div>
+                        <div class="bg-emerald-50 p-2.5 rounded-xl text-emerald-700 font-bold text-xs">👍 ${stats.elogios} Elogios</div>
+                        <div class="bg-rose-50 p-2.5 rounded-xl text-rose-700 font-bold text-xs">👎 ${stats.quejas} Observaciones</div>
                     </div>
                 </div>
             `).join('');
@@ -837,14 +904,14 @@
             document.getElementById('standalone-success-card').classList.add('hidden');
             const btn = document.querySelector('#public-survey-form button[type="submit"]');
             btn.disabled = false;
-            btn.innerHTML = `<i data-lucide="send" class="w-5 h-5 inline-block mr-2"></i> Enviar Encuesta`;
+            btn.innerHTML = `<i data-lucide="send" class="w-5 h-5"></i> <span>Enviar Encuesta</span>`;
             lucide.createIcons();
             setDefaultFormDate();
         }
 
         function copySurveyLink() {
             navigator.clipboard.writeText(window.location.origin + window.location.pathname + '#survey');
-            showToast("Link copiado");
+            showToast("Link copiado al portapapeles");
         }
 
         function showToast(msg) {
@@ -852,6 +919,18 @@
             document.getElementById('toast-message').textContent = msg;
             t.classList.remove('translate-y-24', 'opacity-0');
             setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        function exportKPIsPDF() {
+            const element = document.getElementById('view-dashboard');
+            showToast("Generando reporte PDF...");
+            html2pdf().set({
+                margin: 0.3,
+                filename: `MedSat_KPIs_${new Date().toISOString().split('T')[0]}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'landscape' }
+            }).from(element).save().then(() => showToast("PDF descargado con éxito"));
         }
 
         window.addEventListener('hashchange', checkRoute);
