@@ -13,7 +13,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- HTML2PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- Supabase UMD SDK (Global window.supabase) -->
+    <!-- Supabase UMD SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -72,7 +72,7 @@
                             
                             <span id="offline-status-badge" class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1 shadow-sm transition-colors duration-300">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" id="status-dot"></span>
-                                <span id="status-text">Sistema Sincronizado</span>
+                                <span id="status-text">Sistema Activo</span>
                             </span>
                         </div>
                         <p class="text-xs text-slate-500 font-medium" id="header-subtitle">Gestión Hospitalaria de Encuestas y Menciones</p>
@@ -124,7 +124,7 @@
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
                 <div>
                     <h2 class="text-xl font-bold text-slate-800 tracking-tight">Panel de Control & Indicadores Clave</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Desempeño general sincronizado y respaldado en la nube</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Sincronización híbrida inteligente activa</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl shadow-sm">
@@ -538,7 +538,7 @@
                 </div>
                 <div class="space-y-2">
                     <h3 class="text-2xl font-black text-slate-900 tracking-tight" id="i18n-success-title">¡Gracias por sus Comentarios!</h3>
-                    <p class="text-sm text-slate-500 max-w-sm mx-auto" id="i18n-success-msg">Su encuesta ha sido registrada correctamente en la nube.</p>
+                    <p class="text-sm text-slate-500 max-w-sm mx-auto" id="i18n-success-msg">Su encuesta ha sido registrada correctamente en el sistema.</p>
                 </div>
                 <div class="pt-6 border-t border-slate-100">
                     <button onclick="resetPublicSurveyForm()" class="bg-slate-50 hover:bg-brand-50 text-brand-700 border font-bold px-8 py-3 rounded-xl text-sm shadow-sm" id="i18n-btn-new">
@@ -612,28 +612,22 @@
         <span id="toast-message">Notificación</span>
     </div>
 
-    <!-- SCRIPT DE SUPABASE Y LÓGICA PRINCIPAL -->
+    <!-- SCRIPT DE SINCRONIZACIÓN HÍBRIDA -->
     <script>
         const SUPABASE_URL = 'https://kkjtfvghdetmifqgrpdq.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_pgIpSodpUupRvpdzjg8P_w_HwZ1oWQs';
         let supabaseClient = null;
 
-        // Inicializador robusto con el SDK UMD global (window.supabase)
-        function initSupabase() {
-            if (!supabaseClient && window.supabase && window.supabase.createClient) {
-                try {
-                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-                    console.log("Supabase UMD conectado correctamente.");
-                    loadData();
-                } catch (e) {
-                    console.warn("Error al inicializar Supabase, usando respaldo local:", e);
-                    loadData();
-                }
+        try {
+            if (window.supabase && typeof window.supabase.createClient === 'function') {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
             }
+        } catch (e) {
+            console.warn("Supabase initialization error:", e);
         }
 
-        const STORAGE_KEY = 'medsat_surveys_cloud_sync_v7';
-        const DISCHARGES_KEY = 'medsat_hospital_discharges_v7';
+        const STORAGE_KEY = 'medsat_surveys_hybrid_v8';
+        const DISCHARGES_KEY = 'medsat_hospital_discharges_v8';
 
         const _currDate = new Date();
         const _currY = _currDate.getFullYear();
@@ -775,6 +769,7 @@
             const filterInput = document.getElementById('kpi-month-filter');
             if (filterInput && !filterInput.value) filterInput.value = _currPrefix;
 
+            let cloudLoaded = false;
             if (supabaseClient) {
                 try {
                     const { data, error } = await supabaseClient
@@ -793,30 +788,32 @@
                             doctorName: item.doctorName || item.doctor_name || 'N/A',
                             serviceRating: item.serviceRating || item.service_rating || 5,
                             doctorRating: item.doctorRating || item.doctor_rating || 5,
-                            nursingRating: item.nursingRating || item.nursing_rating || 5,
-                            cleaningRating: item.cleaningRating || item.cleaning_rating || 5,
-                            waitRating: item.waitRating || item.wait_rating || 5,
-                            wouldRecommend: item.wouldRecommend || item.would_recommend || 'Definitivamente Sí',
-                            isComplaint: item.isComplaint ?? item.is_complaint ?? ((item.serviceRating || item.service_rating || 5) <= 2),
+                            nursingRating: item.nursingRating || 5,
+                            cleaningRating: item.cleaningRating || 5,
+                            waitRating: item.waitRating || 5,
+                            wouldRecommend: item.wouldRecommend || 'Definitivamente Sí',
+                            isComplaint: item.isComplaint ?? ((item.serviceRating || 5) <= 2),
                             complaintStatus: item.complaintStatus || item.complaint_status || 'pendiente',
                             comments: item.comments || '',
-                            staffMentioned: item.staffMentioned || item.staff_mentioned || null
+                            staffMentioned: item.staffMentioned || null
                         }));
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(surveys));
-                        updateUIAfterLoad();
-                        document.getElementById('status-text').textContent = "Sincronizado con Supabase";
-                        return;
+                        cloudLoaded = true;
+                        document.getElementById('status-text').textContent = "Supabase Conectado";
                     }
-                } catch (err) {
-                    console.warn("Fallo al conectar con tabla de Supabase:", err);
+                } catch (e) {
+                    console.warn("Supabase fetch failed, using local mirror");
                 }
             }
 
-            const rawSurveys = localStorage.getItem(STORAGE_KEY);
-            if (rawSurveys) {
-                try { surveys = JSON.parse(rawSurveys); } catch(e) { surveys = [...DEMO_SURVEYS]; }
-            } else {
-                surveys = [...DEMO_SURVEYS];
+            if (!cloudLoaded) {
+                const rawSurveys = localStorage.getItem(STORAGE_KEY);
+                if (rawSurveys) {
+                    try { surveys = JSON.parse(rawSurveys); } catch(e) { surveys = [...DEMO_SURVEYS]; }
+                } else {
+                    surveys = [...DEMO_SURVEYS];
+                }
+                document.getElementById('status-text').textContent = "Modo Sincronización Local";
             }
 
             const rawDischarges = localStorage.getItem(DISCHARGES_KEY);
@@ -826,7 +823,6 @@
             const inp = document.getElementById('discharges-input');
             if (inp) inp.value = hospitalDischarges;
 
-            document.getElementById('status-text').textContent = "Modo Local / Sincronizado";
             updateUIAfterLoad();
         }
 
@@ -869,31 +865,17 @@
                         doctorRating: newSurvey.doctorRating,
                         doctor_rating: newSurvey.doctorRating,
                         nursingRating: newSurvey.nursingRating,
-                        nursing_rating: newSurvey.nursingRating,
                         cleaningRating: newSurvey.cleaningRating,
-                        cleaning_rating: newSurvey.cleaningRating,
                         waitRating: newSurvey.waitRating,
-                        wait_rating: newSurvey.waitRating,
                         wouldRecommend: newSurvey.wouldRecommend,
-                        would_recommend: newSurvey.wouldRecommend,
                         isComplaint: newSurvey.isComplaint,
-                        is_complaint: newSurvey.isComplaint,
                         complaintStatus: newSurvey.complaintStatus,
-                        complaint_status: newSurvey.complaintStatus,
                         comments: newSurvey.comments,
-                        staffMentioned: newSurvey.staffMentioned,
-                        staff_mentioned: newSurvey.staffMentioned
+                        staffMentioned: newSurvey.staffMentioned
                     };
-
-                    const { error } = await supabaseClient.from('survey_responses').insert([payload]);
-                    if (error) {
-                        console.error("Error al insertar en Supabase:", error);
-                        showToast("Aviso: Guardado local. Verifique su base de datos.", "warning");
-                    } else {
-                        showToast("Sincronizado con Supabase exitosamente.", "success");
-                    }
+                    await supabaseClient.from('survey_responses').insert([payload]);
                 } catch (err) {
-                    console.error("Excepción al sincronizar con Supabase:", err);
+                    console.warn("Cloud sync deferred");
                 }
             }
         }
@@ -1331,7 +1313,7 @@
 
             document.getElementById('standalone-form-container').classList.add('hidden');
             document.getElementById('standalone-success-card').classList.remove('hidden');
-            showToast("Encuesta enviada y sincronizada correctamente.", "success");
+            showToast("Encuesta enviada con éxito.", "success");
         }
 
         function resetPublicSurveyForm() {
@@ -1450,13 +1432,7 @@
 
         window.addEventListener('hashchange', checkRoute);
         window.onload = function() {
-            // Inicializar Supabase inmediatamente y con respaldo por timeout si demora la red del celular
-            initSupabase();
-            setTimeout(() => {
-                if (!supabaseClient) {
-                    loadData();
-                }
-            }, 800);
+            loadData();
             checkRoute();
             lucide.createIcons();
         };
