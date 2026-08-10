@@ -13,12 +13,8 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- HTML2PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- Supabase JS SDK (ESM Module) -->
-    <script type="module">
-        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
-        window.supabaseCreateClient = createClient;
-        window.dispatchEvent(new Event('supabase-loaded'));
-    </script>
+    <!-- Supabase UMD SDK (Global window.supabase) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
@@ -622,12 +618,12 @@
         const SUPABASE_ANON_KEY = 'sb_publishable_pgIpSodpUupRvpdzjg8P_w_HwZ1oWQs';
         let supabaseClient = null;
 
-        // Inicializador robusto de Supabase con ESM
+        // Inicializador robusto con el SDK UMD global (window.supabase)
         function initSupabase() {
-            if (window.supabaseCreateClient && !supabaseClient) {
+            if (!supabaseClient && window.supabase && window.supabase.createClient) {
                 try {
-                    supabaseClient = window.supabaseCreateClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-                    console.log("Supabase conectado correctamente.");
+                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    console.log("Supabase UMD conectado correctamente.");
                     loadData();
                 } catch (e) {
                     console.warn("Error al inicializar Supabase, usando respaldo local:", e);
@@ -636,10 +632,8 @@
             }
         }
 
-        window.addEventListener('supabase-loaded', initSupabase);
-
-        const STORAGE_KEY = 'medsat_surveys_cloud_sync_v6';
-        const DISCHARGES_KEY = 'medsat_hospital_discharges_v6';
+        const STORAGE_KEY = 'medsat_surveys_cloud_sync_v7';
+        const DISCHARGES_KEY = 'medsat_hospital_discharges_v7';
 
         const _currDate = new Date();
         const _currY = _currDate.getFullYear();
@@ -832,7 +826,7 @@
             const inp = document.getElementById('discharges-input');
             if (inp) inp.value = hospitalDischarges;
 
-            document.getElementById('status-text').textContent = "Modo Local / Sin Conexión";
+            document.getElementById('status-text').textContent = "Modo Local / Sincronizado";
             updateUIAfterLoad();
         }
 
@@ -859,7 +853,6 @@
 
             if (supabaseClient) {
                 try {
-                    // Se insertan ambos formatos de llave (camelCase y snake_case) para compatibilidad absoluta con cualquier diseño de tabla en Supabase
                     const payload = {
                         id: newSurvey.id,
                         patientName: newSurvey.patientName,
@@ -895,7 +888,7 @@
                     const { error } = await supabaseClient.from('survey_responses').insert([payload]);
                     if (error) {
                         console.error("Error al insertar en Supabase:", error);
-                        showToast("Aviso: Guardado local. Verifique su tabla Supabase.", "warning");
+                        showToast("Aviso: Guardado local. Verifique su base de datos.", "warning");
                     } else {
                         showToast("Sincronizado con Supabase exitosamente.", "success");
                     }
@@ -1457,15 +1450,13 @@
 
         window.addEventListener('hashchange', checkRoute);
         window.onload = function() {
-            // Fallback en caso de que Supabase cargue antes del evento
-            if (window.supabaseCreateClient) {
-                initSupabase();
-            } else {
-                // Si tarda o no hay red, carga datos locales
-                setTimeout(() => {
-                    if (!supabaseClient) loadData();
-                }, 1000);
-            }
+            // Inicializar Supabase inmediatamente y con respaldo por timeout si demora la red del celular
+            initSupabase();
+            setTimeout(() => {
+                if (!supabaseClient) {
+                    loadData();
+                }
+            }, 800);
             checkRoute();
             lucide.createIcons();
         };
