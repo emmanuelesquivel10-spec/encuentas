@@ -13,8 +13,12 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- HTML2PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- Supabase JS SDK -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Supabase JS SDK (ESM Module) -->
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+        window.supabaseCreateClient = createClient;
+        window.dispatchEvent(new Event('supabase-loaded'));
+    </script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
@@ -617,17 +621,25 @@
         const SUPABASE_URL = 'https://kkjtfvghdetmifqgrpdq.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_pgIpSodpUupRvpdzjg8P_w_HwZ1oWQs';
         let supabaseClient = null;
-        
-        try {
-            if (typeof supabase !== 'undefined') {
-                supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Inicializador robusto de Supabase con ESM
+        function initSupabase() {
+            if (window.supabaseCreateClient && !supabaseClient) {
+                try {
+                    supabaseClient = window.supabaseCreateClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    console.log("Supabase conectado correctamente.");
+                    loadData();
+                } catch (e) {
+                    console.warn("Error al inicializar Supabase, usando respaldo local:", e);
+                    loadData();
+                }
             }
-        } catch (e) {
-            console.warn("Supabase initialization fallback active");
         }
 
-        const STORAGE_KEY = 'medsat_surveys_cloud_sync_v5';
-        const DISCHARGES_KEY = 'medsat_hospital_discharges_v5';
+        window.addEventListener('supabase-loaded', initSupabase);
+
+        const STORAGE_KEY = 'medsat_surveys_cloud_sync_v6';
+        const DISCHARGES_KEY = 'medsat_hospital_discharges_v6';
 
         const _currDate = new Date();
         const _currY = _currDate.getFullYear();
@@ -778,7 +790,7 @@
 
                     if (!error && data && data.length > 0) {
                         surveys = data.map(item => ({
-                            id: item.id,
+                            id: item.id || item.survey_id,
                             patientName: item.patientName || item.patient_name || 'Anónimo',
                             date: item.date || (item.created_at ? item.created_at.split('T')[0] : _currPrefix + '-01'),
                             roomFile: item.roomFile || item.room_file || 'N/A',
@@ -787,20 +799,23 @@
                             doctorName: item.doctorName || item.doctor_name || 'N/A',
                             serviceRating: item.serviceRating || item.service_rating || 5,
                             doctorRating: item.doctorRating || item.doctor_rating || 5,
-                            nursingRating: item.nursingRating || 5,
-                            cleaningRating: item.cleaningRating || 5,
-                            waitRating: item.waitRating || 5,
-                            wouldRecommend: item.wouldRecommend || 'Definitivamente Sí',
-                            isComplaint: item.isComplaint ?? ((item.serviceRating || 5) <= 2),
+                            nursingRating: item.nursingRating || item.nursing_rating || 5,
+                            cleaningRating: item.cleaningRating || item.cleaning_rating || 5,
+                            waitRating: item.waitRating || item.wait_rating || 5,
+                            wouldRecommend: item.wouldRecommend || item.would_recommend || 'Definitivamente Sí',
+                            isComplaint: item.isComplaint ?? item.is_complaint ?? ((item.serviceRating || item.service_rating || 5) <= 2),
                             complaintStatus: item.complaintStatus || item.complaint_status || 'pendiente',
                             comments: item.comments || '',
-                            staffMentioned: item.staffMentioned || null
+                            staffMentioned: item.staffMentioned || item.staff_mentioned || null
                         }));
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(surveys));
                         updateUIAfterLoad();
+                        document.getElementById('status-text').textContent = "Sincronizado con Supabase";
                         return;
                     }
-                } catch (err) {}
+                } catch (err) {
+                    console.warn("Fallo al conectar con tabla de Supabase:", err);
+                }
             }
 
             const rawSurveys = localStorage.getItem(STORAGE_KEY);
@@ -817,6 +832,7 @@
             const inp = document.getElementById('discharges-input');
             if (inp) inp.value = hospitalDischarges;
 
+            document.getElementById('status-text').textContent = "Modo Local / Sin Conexión";
             updateUIAfterLoad();
         }
 
@@ -843,8 +859,49 @@
 
             if (supabaseClient) {
                 try {
-                    await supabaseClient.from('survey_responses').insert([newSurvey]);
-                } catch (err) {}
+                    // Se insertan ambos formatos de llave (camelCase y snake_case) para compatibilidad absoluta con cualquier diseño de tabla en Supabase
+                    const payload = {
+                        id: newSurvey.id,
+                        patientName: newSurvey.patientName,
+                        patient_name: newSurvey.patientName,
+                        date: newSurvey.date,
+                        roomFile: newSurvey.roomFile,
+                        room_file: newSurvey.roomFile,
+                        age: newSurvey.age,
+                        department: newSurvey.department,
+                        doctorName: newSurvey.doctorName,
+                        doctor_name: newSurvey.doctorName,
+                        serviceRating: newSurvey.serviceRating,
+                        service_rating: newSurvey.serviceRating,
+                        doctorRating: newSurvey.doctorRating,
+                        doctor_rating: newSurvey.doctorRating,
+                        nursingRating: newSurvey.nursingRating,
+                        nursing_rating: newSurvey.nursingRating,
+                        cleaningRating: newSurvey.cleaningRating,
+                        cleaning_rating: newSurvey.cleaningRating,
+                        waitRating: newSurvey.waitRating,
+                        wait_rating: newSurvey.waitRating,
+                        wouldRecommend: newSurvey.wouldRecommend,
+                        would_recommend: newSurvey.wouldRecommend,
+                        isComplaint: newSurvey.isComplaint,
+                        is_complaint: newSurvey.isComplaint,
+                        complaintStatus: newSurvey.complaintStatus,
+                        complaint_status: newSurvey.complaintStatus,
+                        comments: newSurvey.comments,
+                        staffMentioned: newSurvey.staffMentioned,
+                        staff_mentioned: newSurvey.staffMentioned
+                    };
+
+                    const { error } = await supabaseClient.from('survey_responses').insert([payload]);
+                    if (error) {
+                        console.error("Error al insertar en Supabase:", error);
+                        showToast("Aviso: Guardado local. Verifique su tabla Supabase.", "warning");
+                    } else {
+                        showToast("Sincronizado con Supabase exitosamente.", "success");
+                    }
+                } catch (err) {
+                    console.error("Excepción al sincronizar con Supabase:", err);
+                }
             }
         }
 
@@ -855,7 +912,7 @@
                 saveSurveys();
                 if (supabaseClient) {
                     try {
-                        await supabaseClient.from('survey_responses').update({ complaintStatus: newStatus }).eq('id', id);
+                        await supabaseClient.from('survey_responses').update({ complaintStatus: newStatus, complaint_status: newStatus }).eq('id', id);
                     } catch(e) {}
                 }
             }
@@ -1400,7 +1457,15 @@
 
         window.addEventListener('hashchange', checkRoute);
         window.onload = function() {
-            loadData();
+            // Fallback en caso de que Supabase cargue antes del evento
+            if (window.supabaseCreateClient) {
+                initSupabase();
+            } else {
+                // Si tarda o no hay red, carga datos locales
+                setTimeout(() => {
+                    if (!supabaseClient) loadData();
+                }, 1000);
+            }
             checkRoute();
             lucide.createIcons();
         };
